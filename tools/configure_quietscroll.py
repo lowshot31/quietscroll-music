@@ -64,6 +64,12 @@ def configure():
     # Wi-Fi can prefer lossless; mobile-data playback does not silently download large FLAC files.
     patch("shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt", 'val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)', 'val audioQualityCellular = MutableStateFlow(AudioQuality.HIGH)')
     patch("shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt", 'val stored = prefs.getString(key, null) ?: return AudioQuality.LOSSLESS', 'val stored = prefs.getString(key, null) ?: return if (key == KEY_QUALITY_CELLULAR) AudioQuality.HIGH else AudioQuality.LOSSLESS')
+    patch('shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt', 'val animatedCanvas = MutableStateFlow(true)', 'val animatedCanvas = MutableStateFlow(false)')
+    patch('shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt', 'prefs.getBoolean(KEY_ANIMATED_CANVAS, true)', 'prefs.getBoolean(KEY_ANIMATED_CANVAS, false)')
+    patch('desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopApp.kt', 'persistence.boolean("animated_canvas", true)', 'persistence.boolean("animated_canvas", false)')
+    patch('desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopPlayerHost.kt', 'override val animatedCanvas = MutableStateFlow(true)', 'override val animatedCanvas = MutableStateFlow(false)')
+    patch("shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt", "val onboardingComplete = MutableStateFlow(false)", "val onboardingComplete = MutableStateFlow(true)")
+    patch("shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt", "prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)", "prefs.getBoolean(KEY_ONBOARDING_COMPLETE, true)")
     # The smoke harness controls this process-local flag, never the user's system volume.
     patch("desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopAudioEngine.kt", 'sink.gain = volume', 'sink.gain = if (System.getenv("QUIETSCROLL_QA_MUTE") == "1") 0f else volume')
     # Only our manual workflow is active. Preserve upstream workflows as reference text.
