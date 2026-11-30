@@ -102,6 +102,8 @@ def apply():
             text = re.sub(r'<string\b[^>]*name="([^"]+)"[^>]*>(.*?)</string>', product, text, flags=re.S)
             write(str(path.relative_to(ROOT)),text)
     replace("app/src/main/AndroidManifest.xml",[("@drawable/quietscroll_launcher","@mipmap/ic_launcher"),('android:label="Laya ',f'android:label="{NAME} ')])
+    replace("iosApp/LayaWidgets/ColorWidgets.swift", [(': "Laya"\n', f': "{NAME}"\n')])
+    replace("iosApp/LayaWidgets/LayaWidgets.swift", [('around you with Laya.', f'around you with {NAME}.')])
     replace("app/build.gradle.kts",[('"Laya Dev"',f'"{NAME} Dev"')])
     for name in ["iosApp/iosApp/Info.plist","iosApp/LayaWidgets/Info.plist"]:
         replace(name,[("<string>QuietScroll</string>",f"<string>{NAME}</string>"),("<string>Laya</string>",f"<string>{NAME}</string>"),("<string>Laya ",f"<string>{NAME} ")])
