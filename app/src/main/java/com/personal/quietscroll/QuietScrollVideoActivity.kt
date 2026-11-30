@@ -227,7 +227,7 @@ class QuietScrollVideoActivity : Activity() {
         fields.forEach { (key, value) -> payload.put(key, value ?: JSONObject.NULL) }
         web.evaluateJavascript("globalThis.QuietScrollPlayer?.command($payload)", null)
     }
-    private fun openMusic() { finish() }
+    private fun openMusic() { com.music.laya.auth.BrowserLogin.cancel(this); finish() }
     private fun previous() {
         cancelResume()
         if (state.optBoolean("blocked")) { Toast.makeText(this, "댓글·설명을 닫고 다시 눌러 주세요", Toast.LENGTH_SHORT).show(); return }
@@ -280,7 +280,7 @@ class QuietScrollVideoActivity : Activity() {
         }
     }
     private fun menu() {
-        chrome.showSheet("QuietScroll", "영상에 집중하는 시간") { body, dialog ->
+        chrome.showSheet("Voryve", "영상에 집중하는 시간") { body, dialog ->
             bookmark()?.let { saved ->
                 chrome.sheetRow(body, "play", "이어서 보기", "${if (site == "youtube") "YouTube" else "Reels"} · ${PlayerChrome.clock(saved.second)}부터") { dialog.dismiss(); resumeBookmark() }
             }
@@ -296,9 +296,16 @@ class QuietScrollVideoActivity : Activity() {
                 if (site == "youtube") installAdFilter()
                 dialog.dismiss(); web.reload()
             }
+            chrome.sheetRow(body, "link", "브라우저에서 계정 연결", "Firefox 연결 확장이 필요해요. Chrome은 지원하지 않아요.") {
+                dialog.dismiss()
+                val service = if (site == "instagram") com.music.laya.auth.BrowserLoginEnvelope.Service.instagram else com.music.laya.auth.BrowserLoginEnvelope.Service.youtube
+                com.music.laya.auth.BrowserLogin.begin(this, service, com.music.laya.auth.BrowserLoginEnvelope.Destination.video)?.let {
+                    android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
             chrome.sheetRow(body, "refresh", "새로고침", "페이지를 다시 불러오기") { dialog.dismiss(); web.reload() }
             chrome.sheetRow(body, "mark", "앱 정보", "QuietScroll 0.12.0 · 앱 자체 광고 없음") {
-                chrome.showSheet("QuietScroll", "버전 0.12.0") { info, _ ->
+                chrome.showSheet("Voryve", "버전 0.12.0") { info, _ ->
                     chrome.note(info, "앱 자체 광고와 분석 SDK가 없습니다. 쇼츠·릴스가 끝나면 자동으로 다음 영상으로 이동합니다.")
                     chrome.note(info, "유튜브 광고 배치·요청·배너를 차단합니다. 영상에 합쳐진 광고와 제작자 협찬은 제외됩니다.")
                     if (!earlyAdBlock) chrome.note(info, "광고 차단이 제한됩니다. Android System WebView를 업데이트해 주세요.")

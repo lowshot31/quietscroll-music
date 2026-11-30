@@ -301,6 +301,11 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
     val homePlaylistProfile = googleAccounts.firstOrNull { signedIn && it.id == activeGoogleAccountId }
         ?.let { "${it.id}:${it.activeProfile?.id.orEmpty()}" }
     var showLogin by remember { mutableStateOf(false) }
+    val browserConnectionRevision by IosBrowserConnection.revision.collectAsState()
+    LaunchedEffect(browserConnectionRevision) {
+        if(IosBrowserConnection.consumeMusicNotice())showLogin=true
+    }
+
     var showLanguage by remember { mutableStateOf(false) }
     var loginGate by remember { mutableStateOf(false) }
     // The source being verified, and its row: closed without a session, the switch goes back off.

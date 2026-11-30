@@ -556,7 +556,7 @@ fun LayaDesktopApp() {
             title = { Text(DesktopStrings["d_update_available", "Update available"]) },
             text = {
                 UpdateNotes(
-                    "Laya ${update.version} is out — you have ${DesktopUpdateChecker.currentVersion}.",
+                    "Voryve ${update.version} is out — you have ${DesktopUpdateChecker.currentVersion}.",
                     update.notes,
                 )
             },
@@ -2924,7 +2924,7 @@ fun LayaDesktopApp() {
             title = { Text(DesktopStrings["d_update_ready", "Update ready"]) },
             text = {
                 UpdateNotes(
-                    "Laya ${ready.version} is downloaded — you have ${DesktopUpdateChecker.currentVersion}. " +
+                    "Voryve ${ready.version} is downloaded — you have ${DesktopUpdateChecker.currentVersion}. " +
                         "Restart to install it; it takes a few seconds.",
                     ready.notes,
                 )
@@ -4866,7 +4866,7 @@ private fun DesktopTopBar(
                 // The mark leads the player's own controls, now that the sidebar runs to the top.
                 Image(
                     painter = painterResource(Res.drawable.logo_mark),
-                    contentDescription = "Laya",
+                    contentDescription = "Voryve",
                     modifier = Modifier.size(width = 14.dp, height = 18.dp),
                 )
                 Spacer(Modifier.width(14.dp))

@@ -1,0 +1,37 @@
+{
+  "now": 1700000000,
+  "pair": {
+    "v": 1,
+    "service": "youtube",
+    "state": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "expires": 1700000300
+  },
+  "callback": "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=QEFCQ0RFRkdISUpLmZvYARwNqyG-oWVA8gd2eUPkKzPCQXpBEmVix_RhiLrsbZeO5IjoZBHEO1-hPe_26RLFXliuh3qjII9_BYRJrYEx74hXn3vjBIgnp7paigkiDTfpEUhn9hmiTVpvaUd4w5YJnqVvCawxP_vUw-aTYqXePo3E6hwJ9ZKXgAfFI6rZIVTnKEgW8ocOus2SPASjkuSR4COHlJUVdarftIcJKJ69in9ciXJxXFCG9v5WhqKFeexd5jog4vWuU87ilMlnPLlW8xUF_8l0tGNSbBoIKUXKPipjRy1WcZKypqaoompiuN90n3AYpjSrN1RuaayiJVy3ceY",
+  "payload": {
+    "v": 1,
+    "service": "youtube",
+    "created": 1700000000,
+    "cookies": [
+      {
+        "name": "SAPISID",
+        "value": "synthetic-test-only-not-an-account",
+        "domain": ".youtube.com",
+        "path": "/",
+        "secure": true,
+        "httpOnly": false,
+        "hostOnly": false,
+        "expirationDate": null
+      }
+    ]
+  },
+  "badCallbacks": [
+    "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=ZGVmZ2hpamtsbW5vMzmoREPYerxNBy2eswYP33jgf2X-GIYQwvOAapjRwCngjCTidiOsNM3DSA_NcvrjOTj3iEsjJFvYy_etze_E522u4SyFCmtM2CapYT2oR4cIDXoWnef-v7GFXqEPei18-hThCkYi1hLK17Cq1iDZhg9K43yuDNdAkFWx1bXZaa5cvaKKR1UtRK4lMyvq7zGguuWNJyQjpKgTvlxhwmLAmeVDQn6qqJOVDnSDn5gA04H4nbSLDdUzowtkPWqq72y6hUFqk4ovEmAuDA5PZ1-KeCk693buN2L5k2xn9taLZIciWv-G5G9Ptt5rdusLQ0Nyiew2Yw",
+    "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=ZWZnaGlqa2xtbm9wbGcgjvarwy9Z3kyxVHp9P_UykFsQnDUFLPKWadGFnAkhNlPAgufQrxAZAWrO3NTZJ6Q7QW4RyhT1yEnxE68kOxLlTfBqgheLtcRbDyOBgDp1qaAxYQz7pDbziQp9e8lghs9X--40xuHk3uj1HkT01MaqWFPNXJY2sau9T_sYnyquOdsMttzYHrKjwDLL23ZzY-DPd_v4FzUr7vA43mrD21snRzGk08lpl-e7rSb8RSzpXHY58WaQXCgp833mNMEx2dUhWn1wwCCvwaWw-7BwDzSkQCJoffXOT7Gh_nK1dNm9suY",
+    "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=ZmdoaWprbG1ub3BxOkiH3KjEYOAGlZtjdBX4LXY5Oc2YkaNleWqD0pv0wShFrcFmewGdnE7Zus3LDkkrrgSX3Pl-myg49mmQiCMg0uzqnq63dNdgJz3R0VOZdw7l4CeBZT8w91romEwDkngmBem-EpiYwxEnAredMesxqPfIW_ft5QO6MxkaifkQSBurTkN-fi-BtmyzPxNKud4cba5GyTTS4Kh0aihGZNQZnH6Y_r4LYo87iWNbTIqc_FIIg3QeMouDMfs6cS9z0egfvtaP-67I9Nu_x4yTCQlPMeS5hKM_VDHIyJxgVdRQ5-NwWWXgC4lez44ml0WaHy4fwbyt_C-W005kV2-IRbaBxmUPbx-bDYYBebmSTRz11kDC4KmDfYlHD96car98QOWEUEhSOHfEo6Q5rLm0bqU3CgpNlIfUe_kmGRcXoS2yGLZ1RrfInPMtZNtAN9wilwZ3LqQQEwm6lHesKH89h8Xe208axXoMbBkrftqQxr32fnIvL6MYbVTHMGk1Dzdb2rj6oLZQPm0IMUD7YowIuDlDaSWR7vc2KcQXJM7Y7xKV",
+    "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=Z2hpamtsbW5vcHFy6Z24nCqLuI3QuVGCTAq8Cwq0MkFAzfXByHBJaAo_KU-gRoqGCnny0_uJC5_kNyPhKzD_pJKaw1vDL78A8kRVyGi-Bzsz2RodtcMIEBAUm7wBz4bdwsiAjKwTAr8p-li6uhQDNtLR6pWuAV18Oma1MNIVoKOGlN23ljSpqFFgNUAhuoBBHaj01SqcXV_dbCIriOzr9-S98kTD8PHEkk1BUIgA5VwRmIY-8hN9GpGJBaIqLhmRovsCpEwmiKf1ElQI-0bv_MIo_NCA-65qaMgGW9150VGX3cY4Rd8_3U822spybtBJBT5cm1oCC-8N8HPQPpNORCWCdw",
+    "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=aGlqa2xtbm9wcXJzVcF_b4LOtGYGEDacTSY9-dAyzD6Y4TnxBoHApXzHnkV5E_x8IvmnyDHULGD29_2IK3T6o6CDL5-R2hYTmfcJT64Zl44VRnJIxLd8KVfWWDJuLHX6wbvXkcEL3pLdKvWOaK75PqxWVlbUkWZiUwZxjKFLq3w5TqNawEhHyDdIwWBlveLF2ccY2ZKqNWGEGCvpm0G11pCZLrnSAc6Z84vCJRPkRhWy0uVyE2S8e32d2TjDmlPO0O3M4N1uSYoXPKc612VLRKM1KDadjeWghel53Ljiecyv7JRrlCOctsO8vmgKU-stI09YHpp1P5APqHVkNS6t6QI",
+    "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=aWprbG1ub3BxcnN0fqFJY3sqDP6AD8GEI8BDSaegfRyUk3tSYC7UPKY8GfHHMnPDCdUblReL2tSEEpmyr_bljLQmIk0teUsFcItKK8v7OoYqlER5GHgvrYb0gPGGYanH6I0mpfDq4CXxiuY9q-2Nlu64PZdQ9gHIVWuZf2QRAViPFjPhp_7R0HEEkYgY-n9hqWAf7cLr4h9ay1kU7ueDx_pogKybVmWtupVvu9mhw3DAKwgE71wd1wFBVHeb6zqzLGD1aZwlhiOgRzcdqYpNs3aUWrAs2u624w_xxSSrbUQwdFPUkhRhEX_XVBgOXN21YnCuxcwDxwGvxJqi4k63EuE",
+    "voryve://browser-login?v=1&state=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3&payload=amtsbW5vcHFyc3R1Lvg3IpJl38EZyk-M1R_8gBA5ixBLJpdVU6lo3uD59djz3Fg6cSaFVIN6ygKbI9zMVYahbCifTXjp5F4AChSNgFbhVO63innZ2lS1zebKx7IWmdKIRNu0FO8k8pjH6pNmDj4O2DuPKy2jUvMIJLiio1HJsyNE6ROzV6kVQsLd_UXvS5Xc6LYNXzzLtb1dfe-e7ocjLDJjEzd5lzY0JEydyZhqJAugmJXremII2CnxS5DBju4j0F1FCH9ZOoQ_ZkJwVPJ0tzZULpd1K0sr01BGoRVRLOOzJgbOC4YqabTFhK6a6WKR76PGwa1yLfaCB-sDAbJAtT3vwcgVgbo"
+  ]
+}

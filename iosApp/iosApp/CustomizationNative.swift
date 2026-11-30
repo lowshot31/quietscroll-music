@@ -61,6 +61,13 @@ final class CustomizationNative: NSObject, IosCustomizationNative {
 
     func configureBrowser(store: WKWebsiteDataStore) -> Bool { YTMUWGConfigureBrowserDataStore(store) }
 
+    func beginBrowserLogin(service: String, destination: String) -> Bool {
+        guard !YTMUWGSettingEnabled(), proxyReady() else { return false }
+        DispatchQueue.main.async { BrowserLogin.shared.begin(service: service, destination: destination) }
+        return true
+    }
+    func cancelBrowserLogin() { DispatchQueue.main.async { BrowserLogin.shared.cancel() } }
+
     func applyLanguage(language: String) {
         guard ["ko", "en"].contains(language) else { return }
         UserDefaults.standard.set(language, forKey: "app_language_override")

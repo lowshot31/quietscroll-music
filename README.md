@@ -1,4 +1,14 @@
-# QuietScroll
+# Voryve 작업 브랜치 안내
+
+다음 빌드부터 앱 이름과 아이콘을 Voryve(보리브)로 바꿉니다. 음악·동영상은 한 앱에서 열며 기존 앱 ID와 저장 데이터는 유지합니다. [아이콘과 이름](assets/brand/README.md).
+
+모바일 브라우저 연결은 음악 계정과 쇼츠·릴스의 웹 로그인 모두를 위한 기능입니다. iPhone은 Safari 기본 브라우저 + 동봉된 Voryve 연결 확장(iOS 18 이상), Android는 Firefox용 확장이 필요합니다. **Chrome으로 로그인한 상태를 앱으로 가져오지는 못합니다.** Firefox ZIP은 개발용 미서명본으로 일반 배포용 서명은 아직 없습니다. 실제 SideStore 설치와 사용자 계정 연결은 별도 실기기 확인이 필요합니다. [설계·검증 범위](docs/browser-login-design.md).
+
+현재 공개 RC1 다운로드는 이전 이름/아이콘의 버전입니다. 이 브랜치의 변경이 RC1에 반영됐다는 뜻은 아닙니다.
+
+---
+
+# Voryve
 
 Laya 기반 네이티브 음악 재생과 QuietScroll의 YouTube·Shorts·Reels를 한 앱에서 사용하는 공개 프로젝트입니다. GPLv3이며 Laya·BitChord 원 저작자와 라이선스를 유지합니다.
 

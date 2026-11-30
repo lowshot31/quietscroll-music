@@ -45,7 +45,7 @@ if(process.env.QUIETSCROLL_VIDEO_MANAGED==='1' && process.env.QUIETSCROLL_PARENT
 const qaLog=(...args)=>{if(process.env.QUIETSCROLL_QA_MUTE==='1')console.log('[quietscroll-qa]',...args)};
 app.whenReady().then(async () => {
   qaLog('ready');
-  app.setName('QuietScroll');
+  app.setName('Voryve');
   const partition = 'persist:quietscroll-video';
   session.fromPartition(partition).webRequest.onBeforeRequest({urls:['https://*/*']}, (details, next) => {
     const u = new URL(details.url);
@@ -53,7 +53,7 @@ app.whenReady().then(async () => {
       (/(^|\.)youtube\.com$/.test(u.hostname) && /^\/(pagead\/|api\/stats\/ads)/.test(u.pathname));
     next({cancel:block});
   });
-  window = new BrowserWindow({width:1060,height:820,minWidth:420,minHeight:550,title:'QuietScroll · 동영상',autoHideMenuBar:true,backgroundColor:'#101113',
+  window = new BrowserWindow({width:1060,height:820,minWidth:420,minHeight:550,title:'Voryve · 동영상',icon:path.join(app.isPackaged?path.join(process.resourcesPath,'ui'):__dirname,'voryve-icon.png'),autoHideMenuBar:true,backgroundColor:'#101113',
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
   media = new WebContentsView({webPreferences:{partition,nodeIntegration:false,contextIsolation:true,sandbox:true,autoplayPolicy:'no-user-gesture-required'}});
   const remote = media.webContents;

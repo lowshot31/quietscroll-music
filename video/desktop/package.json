@@ -39,14 +39,17 @@
         "filter": [
           "index.html",
           "chrome.css",
-          "chrome.js"
+          "chrome.js",
+          "voryve-mark.png",
+          "voryve-icon.png"
         ]
       }
     ],
     "win": {
       "target": "dir",
       "signExecutable": false,
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "icon": "../../desktopApp/packaging/icons/AppIcon.ico"
     }
   }
 }

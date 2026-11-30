@@ -27,6 +27,8 @@ interface IosCustomizationNative {
     fun proxyReady(): Boolean
     fun showProxy()
     fun configureBrowser(store: WKWebsiteDataStore): Boolean
+    fun beginBrowserLogin(service: String, destination: String): Boolean
+    fun cancelBrowserLogin()
     fun applyLanguage(language: String)
     fun setCarScreenOn(enabled: Boolean)
     /** The Now Playing to app association's state, appended to Copy log (#27). */

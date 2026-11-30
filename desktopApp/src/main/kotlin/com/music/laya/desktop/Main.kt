@@ -98,7 +98,7 @@ private fun desktopMain() = application {
     Window(
         onCloseRequest = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
         visible = visible,
-        title = "QuietScroll",
+        title = "Voryve",
         icon = painterResource(Res.drawable.logo),
         state = state,
         // No system title bar on Windows, where the application draws its own instead — see
@@ -145,7 +145,7 @@ private fun desktopMain() = application {
                 openingSize.width.value.roundToInt(),
                 openingSize.height.value.roundToInt(),
             )
-            if (DesktopPlatform.isWindows && DesktopWindowsFrame.install("QuietScroll")) {
+            if (DesktopPlatform.isWindows && DesktopWindowsFrame.install("Voryve")) {
                 DesktopWindowBackdrop.apply()
             } else if (DesktopPlatform.isMac && DesktopMacFrame.install(composeWindow)) {
                 DesktopWindowBackdrop.apply()

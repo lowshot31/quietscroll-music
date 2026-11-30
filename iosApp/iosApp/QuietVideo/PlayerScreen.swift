@@ -131,7 +131,7 @@ struct QuietScrollVideoScreen: View {
     private var current: PlayerSession { store.session(selected) }
     var body: some View {
         PlayerPane(session: current, light: $light, accentHex: $accentHex,
-            openMusic: { store.pauseAll(); onClose() },
+            openMusic: { BrowserLogin.shared.cancel(); store.pauseAll(); onClose() },
             choose: { open(site: $0.site, url: $0.url) },
             openLink: { value in
                 guard let target = VideoSite.resolveClip(value) else { return false }
@@ -141,6 +141,9 @@ struct QuietScrollVideoScreen: View {
             .preferredColorScheme(light ? .light : .dark)
             .tint(Palette(light: light, hex: accentHex).ink)
             .onAppear { current.activate() }
+            .onReceive(BrowserLogin.shared.$revision.dropFirst()) { _ in
+                if BrowserLogin.shared.importedService?.rawValue == selected.rawValue { current.reload() }
+            }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { current.activate() } else { store.pauseAll() }
             }
@@ -157,12 +160,12 @@ private enum PlayerPanel: String, Identifiable {
     var title: String {
         switch self {
         case .appearance: return "화면 설정"
-        case .menu: return "QuietScroll"
+        case .menu: return "Voryve"
         case .playback: return "재생 설정"
         case .speed: return "재생 속도"
         case .timer: return "언제 멈출까요?"
         case .link: return "링크로 바로 보기"
-        case .about: return "QuietScroll"
+        case .about: return "Voryve"
         case .delay: return "넘김 여유"
         case .count: return "영상 개수로 종료"
         }
@@ -423,8 +426,12 @@ private struct PlayerPane: View {
             row("link", "링크로 바로 보기", "유튜브 · 쇼츠 · 릴스", id: "menu.link") { invalidLink = false; panel = .link }
             row("viewfinder", "몰입 모드", "조작창을 숨기고 더 크게 보기", id: "menu.focus") { panel = nil; setFocus(true) }
             row("checkmark.shield", session.site == .youtube ? "유튜브 광고 차단" : "광고 서버 차단", session.adBlock ? "켜짐 · 이 사이트에 적용" : "꺼짐", selected: session.adBlock, id: "menu.adblock") { session.setAdBlock(!session.adBlock); panel = nil }
+            row("person.crop.circle", "브라우저에서 계정 연결", "Safari의 Voryve 연결 확장이 필요해요.", id: "menu.browser-login") {
+                panel = nil
+                BrowserLogin.shared.begin(service: session.site.rawValue, destination: "video")
+            }
             row("arrow.clockwise", "새로고침", "페이지를 다시 불러오기", id: "menu.reload") { panel = nil; session.reload() }
-            row("info.circle", "앱 정보", "QuietScroll · 앱 자체 광고 없음", id: "menu.about") { panel = .about }
+            row("info.circle", "앱 정보", "Voryve · 앱 자체 광고 없음", id: "menu.about") { panel = .about }
         case .appearance:
             appearanceSettings
         case .playback:

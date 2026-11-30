@@ -3,6 +3,7 @@ import LayaKit
 
 @main
 struct iOSApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var video = QuietScrollVideoMode.shared
     @UIApplicationDelegateAdaptor(QuickActionsAppDelegate.self) private var quickActions
     /// One engine for the app's lifetime; Kotlin drives it.
@@ -41,7 +42,11 @@ struct iOSApp: App {
                         QuietScrollVideoScreen(store: sessions, onClose: { video.closeForMusic() })
                     }
                 }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { Task { await BrowserLogin.shared.resume() } }
+                }
                 .onOpenURL { url in
+                    if BrowserLogin.accepts(url) { Task { await BrowserLogin.shared.receive(url) }; return }
                     if IosWidgets.shared.handleUrl(url: url.absoluteString) { return }
                     _ = IosPartyKt.handleInviteUrl(url: url.absoluteString)
                 }

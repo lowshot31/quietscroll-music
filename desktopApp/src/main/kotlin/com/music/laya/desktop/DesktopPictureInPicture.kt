@@ -84,7 +84,7 @@ internal fun DesktopPictureInPictureWindow() {
     Window(
         onCloseRequest = DesktopPictureInPicture::close,
         state = state,
-        title = "Laya",
+        title = "Voryve",
         undecorated = true,
         alwaysOnTop = true,
         resizable = true,

@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "Voryve 연결",
+  "version": "1.0.0",
+  "description": "사용자가 확인한 YouTube·Instagram 계정을 현재 기기의 Voryve 앱에 연결합니다.",
+  "permissions": [
+    "cookies",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://lowshot31.github.io/quietscroll-music/connect/*"
+  ],
+  "optional_host_permissions": [
+    "https://*.youtube.com/*",
+    "https://*.instagram.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "extension-icon-48.png"
+  },
+  "icons": {
+    "48": "extension-icon-48.png",
+    "128": "extension-icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://lowshot31.github.io/quietscroll-music/connect/*"
+      ],
+      "run_at": "document_start",
+      "js": [
+        "protocol.js",
+        "connect-content.js"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'"
+  },
+  "background": {
+    "scripts": [
+      "protocol.js",
+      "background.js"
+    ],
+    "persistent": false
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "voryve-connection@lowshot31.github.io",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "authenticationInfo"
+        ]
+      }
+    }
+  }
+}

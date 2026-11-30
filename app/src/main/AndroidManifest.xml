@@ -63,10 +63,10 @@
         android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/quietscroll_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@drawable/quietscroll_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.Laya"
         tools:targetApi="34">
@@ -148,6 +148,13 @@
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Theme.Laya">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="voryve" android:host="browser-login" />
+                <data android:scheme="voryve" android:host="browser-login-help" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <!--
@@ -282,7 +289,7 @@
             android:name=".LauncherDefault"
             android:enabled="true"
             android:exported="true"
-            android:icon="@drawable/quietscroll_launcher"
+            android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
@@ -581,11 +588,11 @@
                 android:resource="@xml/widget_media_library" />
         </receiver>
 
-        <receiver android:name=".widget.ColorMediaWidgetSquare" android:exported="false" android:label="Laya Color 2×2">
+        <receiver android:name=".widget.ColorMediaWidgetSquare" android:exported="false" android:label="Voryve Color 2×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_color_square" />
         </receiver>
-        <receiver android:name=".widget.ColorMediaWidgetWide" android:exported="false" android:label="Laya Color 4×2">
+        <receiver android:name=".widget.ColorMediaWidgetWide" android:exported="false" android:label="Voryve Color 4×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_color_wide" />
         </receiver>

@@ -676,9 +676,9 @@ compose.desktop {
                 TargetFormat.Deb,
                 TargetFormat.Rpm,
             )
-            packageName = "QuietScroll"
+            packageName = "Voryve"
             packageVersion = nativePackageVersion
-            description = if (targetOs == "windows") "Laya" else "Aesthetic YouTube Music client"
+            description = "Voryve music and video player"
             vendor = "Laya contributors"
             copyright = "Copyright © 2026 BitChord and Laya contributors"
 
@@ -710,7 +710,7 @@ compose.desktop {
                 iconFile.set(project.file("packaging/icons/AppIcon.icns"))
                 bundleID = "com.music.laya"
                 appCategory = "public.app-category.music"
-                dockName = "QuietScroll"
+                dockName = "Voryve"
                 infoPlist {
                     extraKeysRawXml = """
                         <key>NSRequiresAquaSystemAppearance</key>
@@ -734,7 +734,7 @@ compose.desktop {
             windows {
                 iconFile.set(project.file("packaging/icons/AppIcon.ico"))
                 upgradeUuid = "8cf8f381-55fe-4d99-9116-863b769e2de5"
-                menuGroup = "QuietScroll"
+                menuGroup = "Voryve"
                 shortcut = true
                 dirChooser = false
                 perUserInstall = true
