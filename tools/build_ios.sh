@@ -7,7 +7,7 @@ case "$configuration" in Release|Debug) ;; *) echo "Invalid iOS configuration" >
 mkdir -p build
 bash iosApp/scripts/test-native-customization.sh | tee build/ios-native-tests.log
 xcodebuild -version
-xcodebuild \
+xcodebuild -quiet \
   -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -configuration "$configuration" -sdk iphoneos \
   -destination 'generic/platform=iOS' -derivedDataPath build/dd \
@@ -19,7 +19,7 @@ build_pid=$!
     sleep 45
     kill -0 "$build_pid" 2>/dev/null || break
     echo "::group::Native build progress $(date -u '+%H:%M:%S UTC')"
-    ps -axo pid=,comm=,%cpu=,rss= | awk '/java|konan|swift|clang|xcodebuild/ && !/awk/ {print}' | head -n 12 || true
+    ps -axo pid=,ucomm=,pcpu=,rss= | sort -k3 -nr | head -n 8 || true
     echo "::endgroup::"
   done
 ) &
