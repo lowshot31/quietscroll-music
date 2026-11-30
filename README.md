@@ -29,7 +29,7 @@ Android와 iOS는 같은 앱 안에서 모드를 바꿉니다. Windows는 같은
 
 ## 빌드와 검사
 
-GitHub Actions의 Build QuietScroll unified app을 수동 실행합니다. 공유 JVM 검사와 Android·iOS·Windows 빌드는 각각 결과를 남깁니다. tools/check_fork.py는 자원 일치·플랫폼 연결·공개 제품 설정을 확인하고, tools/verify_distribution.py는 생성된 실제 배포 파일을 검사합니다.
+Android·Windows와 공유 JVM 검사는 GitHub Actions의 Build QuietScroll unified app을 수동 실행합니다. iOS는 Codemagic의 unified-ios 워크플로를 사용하며, 무료 Mac mini M2에서 Java 21·Xcode 27.1로 빌드합니다. Apple 계정이나 인증서 없이 IPA를 만들고, 설치 시 SideStore에서 개인 서명합니다. 두 CI는 같은 iOS 컴파일·패키지 검증 스크립트를 실행합니다. tools/check_fork.py는 자원 일치·플랫폼 연결·공개 제품 설정을 확인하고, tools/verify_distribution.py는 생성된 실제 배포 파일을 검사합니다.
 
 네이티브 재생은 음소거 상태에서 확인합니다. 실제 기기의 배터리 소모율을 시뮬레이터 CPU나 컴파일 성공으로 대신 안내하지 않습니다.
 
