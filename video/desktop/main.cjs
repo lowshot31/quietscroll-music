@@ -67,7 +67,7 @@ app.whenReady().then(async () => {
   timer=setInterval(async()=>{
     if(busy||closing||!ready||window.isMinimized()||!owned(remote.getURL()))return;
     busy=true;
-    try { const state=await remote.executeJavaScript('JSON.stringify(globalThis.__quietVideoState||{})');send({...JSON.parse(state),auto}); } catch {} finally {busy=false;}
+    try { const state=await remote.executeJavaScript('JSON.stringify(globalThis.__quietVideoState||{})');const value=JSON.parse(state);auto=!!value.auto;send({...value,auto}); } catch {} finally {busy=false;}
   },500);
   window.on('minimize',()=>{void command({type:'suspend',value:true});remote.executeJavaScript("document.querySelectorAll('video,audio').forEach(v=>v.pause())").catch(()=>{});});
   window.on('restore',()=>void command({type:'suspend',value:false}));

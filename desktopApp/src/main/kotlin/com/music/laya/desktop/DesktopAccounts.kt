@@ -80,7 +80,7 @@ internal object DesktopAccounts {
         )
     }
 
-    /** Puts the chosen account into force, renewing it first if it has gone flat. */
+    /** Uses the stored account; an expired login requires an explicit sign-in. */
     suspend fun activate(): DesktopYouTubeAuth.Session? {
         val account = active() ?: run {
             DesktopYouTubeAuth.adopt(null)
@@ -100,13 +100,8 @@ internal object DesktopAccounts {
         }
 
         DesktopTrackLog.log("the stored session has expired; sign in again from Accounts")
-        val renewed: DesktopYouTubeAuth.Session? = null
-        if (renewed == null) {
-            // Anonymous rather than broken.
-            DesktopTrackLog.log("could not renew the session; browsing as a guest until it is signed in again")
-            DesktopYouTubeAuth.adopt(null)
-        }
-        return renewed
+        DesktopYouTubeAuth.adopt(null)
+        return null
     }
 
     /**
@@ -182,34 +177,6 @@ internal object DesktopAccounts {
         // Brand channel: keep what the listener picked, but take the live
         // session's fresh cookie context for everything else.
         return stored
-    }
-
-    /** Reads the source browser's cookies again and saves them if they are live. */
-    private suspend fun renewFromBrowser(account: DesktopGoogleAccount): DesktopYouTubeAuth.Session? {
-        val candidates = DesktopBrowserCookies.profiles()
-        // The one it came from first, then any other holding a live session for the *same account*
-        // — matched on the id the shell reports, not on the path.
-        val ordered = candidates.sortedByDescending { it.database.toString() == account.sourceProfile }
-        for (profile in ordered) {
-            val jar = (DesktopBrowserCookies.read(profile) as? DesktopBrowserCookies.Result.Session)?.cookie
-                ?: continue
-            val scope = DesktopYouTubeSession.adoptSessionScope(jar) ?: continue
-            val belongs = scope.dataSyncId == account.accountId ||
-                (account.sourceProfile != null && profile.database.toString() == account.sourceProfile)
-            if (!belongs) continue
-            DesktopYouTubeAuth.adopt(scope)
-            writeCookie(account.accountId, jar)
-            rememberSource(account, profile.database.toString())
-            DesktopTrackLog.log("renewed the session from ${profile.label}")
-            return scope
-        }
-        return null
-    }
-
-    /** Notes where a renewal came from, so the next one starts there. */
-    private fun rememberSource(account: DesktopGoogleAccount, source: String) {
-        if (account.sourceProfile == source) return
-        write(accounts().map { if (it.accountId == account.accountId) it.copy(sourceProfile = source) else it })
     }
 
     /** Puts the chosen account and channel into force for this process. */

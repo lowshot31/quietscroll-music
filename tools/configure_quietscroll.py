@@ -51,7 +51,16 @@ def configure():
     patch("desktopApp/src/main/kotlin/com/music/laya/desktop/Main.kt", "    DesktopPresence.install()", "    // QuietScroll does not send installation-presence pings.")
     patch("app/src/main/java/com/music/laya/LayaApplication.kt", "        com.music.laya.data.presence.AndroidPresence.install(this)", "        // QuietScroll does not send installation-presence pings.")
     # An expired stored login becomes signed-out. Browser credential reads require an explicit UI action.
-    patch("desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopAccounts.kt", 'DesktopTrackLog.log("the stored session has expired; looking for a fresh one in the browser it came from")\n        val renewed = renewFromBrowser(account)', 'DesktopTrackLog.log("the stored session has expired; sign in again from Accounts")\n        val renewed: DesktopYouTubeAuth.Session? = null')
+    accounts_path = ROOT / "desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopAccounts.kt"
+    accounts = accounts_path.read_text(encoding="utf-8")
+    start = accounts.index('        DesktopTrackLog.log("the stored session has expired;')
+    end = accounts.index("\n    }", start)
+    accounts = accounts[:start] + '        DesktopTrackLog.log("the stored session has expired; sign in again from Accounts")\n        DesktopYouTubeAuth.adopt(null)\n        return null' + accounts[end:]
+    if "    /** Reads the source browser's cookies again" in accounts:
+        start = accounts.index("    /** Reads the source browser's cookies again")
+        end = accounts.index("    /** Puts the chosen account and channel", start)
+        accounts = accounts[:start] + accounts[end:]
+    accounts_path.write_text(accounts, encoding="utf-8")
     # Wi-Fi can prefer lossless; mobile-data playback does not silently download large FLAC files.
     patch("shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt", 'val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)', 'val audioQualityCellular = MutableStateFlow(AudioQuality.HIGH)')
     patch("shared/src/commonMain/kotlin/com/music/laya/data/settings/AppSettings.kt", 'val stored = prefs.getString(key, null) ?: return AudioQuality.LOSSLESS', 'val stored = prefs.getString(key, null) ?: return if (key == KEY_QUALITY_CELLULAR) AudioQuality.HIGH else AudioQuality.LOSSLESS')

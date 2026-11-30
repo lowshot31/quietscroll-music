@@ -28,7 +28,7 @@ def check():
         assert "api.github.com/repos/lowshot31/quietscroll-music/releases/latest" in text(path), path
     assert "    DesktopPresence.install()" not in text("desktopApp/src/main/kotlin/com/music/laya/desktop/Main.kt")
     assert "AndroidPresence.install(this)" not in text("app/src/main/java/com/music/laya/LayaApplication.kt")
-    assert "val renewed = renewFromBrowser(account)" not in text("desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopAccounts.kt")
+    assert "renewFromBrowser(" not in text("desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopAccounts.kt")
     info = plistlib.loads((ROOT / "iosApp/iosApp/Info.plist").read_bytes())
     assert info["CFBundleDisplayName"] == "QuietScroll" and "audio" in info["UIBackgroundModes"]
     assert 'applicationId = "com.personal.quietscroll"' in text("app/build.gradle.kts")
