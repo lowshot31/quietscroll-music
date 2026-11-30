@@ -493,7 +493,9 @@ final class AVAudioEngineImpl: NSObject, AudioEngine {
         updateNowPlayingTiming()
     }
 
-    func resume() {
+    func resume() { onMain { self.resumeOnMain() } }
+
+    private func resumeOnMain() {
         MainActor.assumeIsolated { QuietScrollVideoMode.shared.closeForMusic() }
         activateSession()
         go()
