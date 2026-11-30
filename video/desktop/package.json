@@ -24,6 +24,8 @@
       "main.cjs",
       "preload.cjs",
       "index.html",
+      "chrome.css",
+      "chrome.js",
       "package.json"
     ],
     "extraResources": [
@@ -35,7 +37,9 @@
         "from": ".",
         "to": "ui",
         "filter": [
-          "index.html"
+          "index.html",
+          "chrome.css",
+          "chrome.js"
         ]
       }
     ],
