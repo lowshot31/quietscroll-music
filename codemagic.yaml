@@ -1,0 +1,21 @@
+# Manual free M2 build; no Apple account, secrets or automatic triggers.
+workflows:
+  unified-ios:
+    name: QuietScroll unified native iOS IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: "27.1"
+      java: 21
+    cache:
+      cache_paths:
+        - ~/.konan
+        - ~/.gradle/caches
+        - ~/.gradle/wrapper
+    scripts:
+      - name: Compile, test native helpers and package unified IPA
+        script: bash tools/codemagic_ios.sh
+    artifacts:
+      - dist/*
+      - build/ios-build.log
+      - build/ios-native-tests.log

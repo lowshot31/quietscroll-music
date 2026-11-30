@@ -160,18 +160,8 @@ jobs:
       - name: Compile unified iOS app without account signing
         run: |
           bash tools/build_ios.sh
-      - name: Ad-hoc sign and package for personal signing
-        run: |
-          APP=build/dd/Build/Products/Release-iphoneos/QuietScroll.app
-          for f in "$APP"/Frameworks/*.framework; do [ -e "$f" ] && codesign --force --sign - --timestamp=none "$f"; done
-          codesign --force --sign - --timestamp=none --generate-entitlement-der --entitlements iosApp/LayaWidgets/LayaWidgets.entitlements "$APP/PlugIns/LayaWidgets.appex"
-          codesign --force --sign - --timestamp=none --generate-entitlement-der --entitlements iosApp/iosApp/iosApp.entitlements "$APP"
-          codesign --verify --strict "$APP"
-          mkdir -p dist build/ipa/Payload
-          cp -R "$APP" build/ipa/Payload/
-          cd build/ipa && zip -qry ../../dist/QuietScroll-1.0.0-rc.1-iOS.ipa Payload
-      - name: Verify actual IPA
-        run: python3 tools/verify_distribution.py ios dist/QuietScroll-1.0.0-rc.1-iOS.ipa
+      - name: Ad-hoc sign, package and verify for personal signing
+        run: bash tools/package_ios.sh
       - uses: actions/upload-artifact@v4
         with:
           name: quietscroll-ios
