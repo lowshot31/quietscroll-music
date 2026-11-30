@@ -45,16 +45,19 @@ class VideoConnectionInstrumentedTest {
                       ready:document.readyState,
                       host:location.hostname
                     })""") { encoded ->
-                        last = (JSONTokener(encoded).nextValue() as? String).orEmpty()
+                        val decoded = (JSONTokener(encoded).nextValue() as? String).orEmpty()
+                        val chrome = QuietScrollVideoActivity::class.java.getDeclaredField("chrome").apply { isAccessible = true }.get(activity)
+                        val durationView = PlayerChrome::class.java.getDeclaredField("duration").apply { isAccessible = true }.get(chrome) as android.widget.TextView
+                        last = JSONObject(decoded).put("nativeDuration", durationView.text.toString()).toString()
                         latch.countDown()
                     }
                 }
                 assertTrue("WebView diagnostic callback timed out", latch.await(5, TimeUnit.SECONDS))
-                if (runCatching { JSONObject(last).optString("stateType") == "state" && JSONObject(last).optBoolean("active") && JSONObject(last).optDouble("duration") > 0 }.getOrDefault(false)) break
+                if (runCatching { JSONObject(last).optString("stateType") == "state" && JSONObject(last).optBoolean("active") && JSONObject(last).optDouble("duration") > 0 && JSONObject(last).optDouble("time") > 0.5 && JSONObject(last).optString("nativeDuration") != "--:--" }.getOrDefault(false)) break
                 Thread.sleep(500)
             } while (System.nanoTime() < until)
             println("VORYVE_VIDEO_DIAGNOSTIC " + last)
-            assertTrue("Visible Shorts playback never reached native controls: $last", JSONObject(last).optBoolean("active") && JSONObject(last).optDouble("duration") > 0)
+            assertTrue("Visible Shorts playback never reached native controls: $last", JSONObject(last).optBoolean("active") && JSONObject(last).optDouble("duration") > 0 && JSONObject(last).optDouble("time") > 0.5 && JSONObject(last).optString("nativeDuration") != "--:--")
             if (InstrumentationRegistry.getArguments().getString("capture_video_qa") == "1") {
                 val bitmap = instrumentation.uiAutomation.takeScreenshot()
                 val output = java.io.File(instrumentation.targetContext.cacheDir, "video-player-dark.png")

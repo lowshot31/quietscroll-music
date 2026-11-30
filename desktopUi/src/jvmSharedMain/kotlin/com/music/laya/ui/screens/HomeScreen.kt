@@ -228,7 +228,7 @@ fun HomeScreen(
                         },
                     )
                     if (loadingMore) feedMoreSkeleton()
-                    else if (shelves.isEmpty() && !recentlyPlayedLoading) {
+                    else if (state.data.isEmpty() && !recentlyPlayedLoading) {
                         item { MessageState(stringResource(Res.string.home_no_recommendations),
                             actionLabel = stringResource(Res.string.retry), onAction = onRetry) }
                     }

@@ -37,7 +37,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     private val serviceTabs = row()
     private val navigation = row()
     private val musicReturn = icon("music", "음악으로 돌아가기") { action("music") }
-    private val pageTitle = label("동영상", 22f, ink, true)
+    private val pageTitle = label("동영상", 22f, ink, true).apply { gravity = Gravity.CENTER_VERTICAL }
     val root = FrameLayout(activity)
     private val layout = column()
     private val header = row()
