@@ -295,7 +295,7 @@ private struct PlayerPane: View {
                             .background {
                                 if selected { Capsule().fill(palette.accent) }
                             }
-                    }.buttonStyle(.plain).accessibilityIdentifier("tab.\\(destination.rawValue)")
+                    }.buttonStyle(.plain).accessibilityIdentifier("tab.\(destination.rawValue)")
                         .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }.padding(4).modifier(VideoGlass(tint: palette.accent, radius: 28))
