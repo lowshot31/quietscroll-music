@@ -32,5 +32,8 @@ set +e
 wait "$build_pid"
 build_status=$?
 set -e
-if [ "$build_status" -ne 0 ]; then tail -n 100 build/ios-build.log; fi
+if [ "$build_status" -ne 0 ]; then
+  grep -nE 'error:|OutOfMemory|Caused by:|What went wrong:|BUILD FAILED' build/ios-build.log | tail -n 25 || true
+  tail -n 100 build/ios-build.log
+fi
 exit "$build_status"
