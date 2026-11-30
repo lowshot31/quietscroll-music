@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
   const root = path.resolve(__dirname, '..');
   const out = path.join(root,'build','video-smoke');
   fs.mkdirSync(out,{recursive:true});
+  fs.rmSync(path.join(out,'result.json'),{force:true});
   const {spawn}=require('node:child_process');
   const pipe='\\\\.\\pipe\\QuietScrollVideo-qa-'+require('node:crypto').randomUUID();
   const child=spawn(path.join(root,'build','video-helper','win-unpacked','QuietScrollVideo.exe'),
@@ -35,9 +36,34 @@ const assert = require('node:assert/strict');
       catch {await remote.waitForLoadState('domcontentloaded');}
     }
     assert.equal(nodeAccess,'undefined');
+    const cdp=await context.newCDPSession(page);
+    for(const width of [await page.evaluate(()=>innerWidth),850,430,360]){
+      await cdp.send('Emulation.setDeviceMetricsOverride',{width,height:760,deviceScaleFactor:1,mobile:false});
+      await page.waitForTimeout(300);
+      const geometry=await page.evaluate(()=>{
+        const dock=document.querySelector('.dock').getBoundingClientRect(),auto=document.getElementById('auto').getBoundingClientRect(),slot=document.getElementById('viewport').getBoundingClientRect();
+        return {overflow:document.documentElement.scrollWidth>innerWidth,centering:Math.abs(auto.x+auto.width/2-dock.x-dock.width/2),slot:{width:Math.round(slot.width),height:Math.round(slot.height)}};
+      });
+      assert.equal(geometry.overflow,false,width+'px overflow');assert(geometry.centering<1,width+'px centred auto-scroll');
+      await remote.waitForFunction(slot=>Math.abs(innerWidth-slot.width)<=1&&Math.abs(innerHeight-slot.height)<=1,geometry.slot);
+      await page.getByRole('button',{name:'재생 설정',exact:true}).click();
+      await page.getByRole('dialog').waitFor();
+      for(const theme of ['다크','라이트']){
+        await page.getByRole('button',{name:theme,exact:true}).click();
+        assert.equal(await page.locator('html').getAttribute('data-theme'),theme==='다크'?'dark':'light');
+      }
+      await page.getByRole('button',{name:'현재 영상 반복',exact:false}).click();
+      await page.waitForFunction(()=>document.getElementById('repeat').getAttribute('aria-pressed')==='true');
+      await page.getByRole('button',{name:'현재 영상 반복',exact:false}).click();
+      await page.waitForFunction(()=>document.getElementById('repeat').getAttribute('aria-pressed')==='false');
+      await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
+    }
+    await cdp.send('Emulation.clearDeviceMetricsOverride');
     await page.getByRole('button',{name:'YouTube',exact:true}).click();
-    await page.waitForTimeout(1500);
+    await remote.waitForURL(url=>url.hostname.includes('youtube.com')&&!url.pathname.startsWith('/shorts'));
+    assert.equal(await page.getByRole('button',{name:'YouTube',exact:true}).getAttribute('aria-current'),'page');
     await page.getByRole('button',{name:'Shorts',exact:true}).click();
+    await remote.waitForURL(url=>url.pathname.startsWith('/shorts'));
     await page.waitForTimeout(4000);
     await page.screenshot({path:path.join(out,'video-wide.png')});
     const content=context.pages().find(p=>p.url().includes('youtube.com'));
@@ -55,6 +81,8 @@ const assert = require('node:assert/strict');
     if(progressed){
       const initial=mediaState.state?.clipURL;
       await page.getByRole('button',{name:'자동 넘김 꺼짐',exact:true}).click();
+      await content.waitForFunction(()=>globalThis.__quietVideoState?.auto===true);
+      console.log('Auto start',JSON.stringify({initial,state:await content.evaluate(()=>globalThis.__quietVideoState)}));
       await content.evaluate(()=>{const v=globalThis.QuietScrollSites?.video();if(v&&Number.isFinite(v.duration))v.currentTime=Math.max(0,v.duration-1.5)});
       for(let attempt=0;attempt<12;attempt++){
         await page.waitForTimeout(1000);
@@ -62,6 +90,7 @@ const assert = require('node:assert/strict');
         catch {}
         if(autoAdvanced)break;
       }
+      if(!autoAdvanced)console.log('Automatic advance diagnostics',await content.evaluate(()=>({url:location.href,state:globalThis.__quietVideoState,video:Array.from(document.querySelectorAll('video')).map(v=>({paused:v.paused,time:v.currentTime,duration:v.duration}))})));
       assert(autoAdvanced,'A playing Short must advance automatically after its end');
     }
     console.log(JSON.stringify({mediaState,livePlaybackProgressed:progressed,autoAdvanced}));
@@ -73,7 +102,7 @@ const assert = require('node:assert/strict');
     assert.equal(overflow,false,'430px controls must not overflow horizontally');
     await page.screenshot({path:path.join(out,'video-compact.png')});
     fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:true,silent:true,surfaces,mediaState,livePlaybackProgressed:progressed,autoAdvanced,compactOverflow:overflow},null,2));
-    await page.getByRole('button',{name:'‹ 음악',exact:true}).click();
+    await page.getByRole('button',{name:'음악으로 돌아가기',exact:true}).click();
   } finally {
     const socket=require('node:net').connect(pipe);
     socket.on('error',()=>{});

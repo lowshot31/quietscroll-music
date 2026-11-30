@@ -162,7 +162,7 @@ private enum PlayerPanel: String, Identifiable {
         case .speed: return "재생 속도"
         case .timer: return "언제 멈출까요?"
         case .link: return "링크로 바로 보기"
-        case .about: return "QuietScroll 0.13.2"
+        case .about: return "QuietScroll"
         case .delay: return "넘김 여유"
         case .count: return "영상 개수로 종료"
         }
@@ -282,24 +282,26 @@ private struct PlayerPane: View {
     }
 
     private func header(wide: Bool) -> some View {
-        HStack(spacing: 2) {
-            icon("play.square", "QuietScroll 메뉴", id: "brand.menu") { panel = .menu }.foregroundStyle(palette.ink)
-            ForEach(PlayerDestination.allCases) { destination in
-                Button { session.cancelSeek(); editingSeek = false; choose(destination) } label: {
-                    Text(destination.title).font(.system(size: 13, weight: session.destination == destination ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .foregroundStyle(session.destination == destination ? palette.ink : palette.muted)
-                        .overlay(alignment: .bottom) {
-                            if session.destination == destination { Capsule().fill(palette.ink).frame(width: 20, height: 2).padding(.bottom, 2) }
-                        }
-                }.buttonStyle(.plain).accessibilityIdentifier("tab.\(destination.rawValue)")
-                    .accessibilityAddTraits(session.destination == destination ? .isSelected : [])
-            }
-            icon("music.note", "음악으로", id: "tab.music") { openMusic() }
+        HStack(spacing: 4) {
+            icon("music.note", "음악으로 돌아가기", id: "tab.music") { openMusic() }
+            HStack(spacing: 0) {
+                ForEach(PlayerDestination.allCases) { destination in
+                    let selected = session.destination == destination
+                    Button { session.cancelSeek(); editingSeek = false; choose(destination) } label: {
+                        Text(destination.title).font(.system(size: 12, weight: selected ? .semibold : .medium))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .foregroundStyle(selected ? palette.onAccent : palette.muted)
+                            .background {
+                                if selected { Capsule().fill(palette.accent) }
+                            }
+                    }.buttonStyle(.plain).accessibilityIdentifier("tab.\\(destination.rawValue)")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }.padding(4).modifier(VideoGlass(tint: palette.accent, radius: 28))
             icon("ellipsis", "앱 메뉴", id: "app.menu") { panel = .menu }
-        }.padding(.horizontal, 8).frame(height: 56).frame(maxWidth: wide ? 560 : .infinity)
+        }.padding(.horizontal, 8).frame(height: 72).frame(maxWidth: wide ? 600 : .infinity)
             .frame(maxWidth: .infinity).foregroundStyle(palette.ink)
-            .modifier(VideoGlass(tint: palette.accent)).padding(.horizontal, 10).padding(.vertical, 6)
     }
 
     private func dock(wide: Bool) -> some View {
@@ -312,9 +314,9 @@ private struct PlayerPane: View {
                 if !wide { timeline }
                 transport(wide: wide)
             }
-        }.padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
+        }.padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 12)
             .frame(maxWidth: wide ? 760 : .infinity).frame(maxWidth: .infinity)
-            .modifier(VideoGlass(tint: palette.accent)).padding(.horizontal, 10).padding(.bottom, 6)
+            .modifier(VideoGlass(tint: palette.accent, radius: 30)).padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
     }
 
     private var timeline: some View {
@@ -342,7 +344,7 @@ private struct PlayerPane: View {
                 if wide { timeline }
                 icon(session.status.paused ? "play.fill" : "pause.fill", session.status.paused ? "재생" : "일시정지", id: "player.play") {
                     revealMini(); session.command(["type": "playPause"])
-                }.foregroundStyle(palette.ink).disabled(!session.status.active).opacity(session.status.active ? 1 : 0.35)
+                }.foregroundStyle(palette.ink).background(palette.raised, in: Circle()).disabled(!session.status.active).opacity(session.status.active ? 1 : 0.35)
             }.frame(width: sideWidth, alignment: .leading).frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
 
             Button { revealMini(); session.toggleAuto() } label: {
@@ -358,7 +360,7 @@ private struct PlayerPane: View {
                     primaryWords
                 }.padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(session.status.auto ? palette.onAccent : palette.ink)
-                    .background(session.status.auto ? palette.accent : palette.raised, in: RoundedRectangle(cornerRadius: 14))
+                    .background(session.status.auto ? palette.accent : palette.raised, in: RoundedRectangle(cornerRadius: 24))
             }.buttonStyle(.plain).disabled(!session.status.canAuto && !session.status.auto)
                 .opacity(session.status.canAuto || session.status.auto ? 1 : 0.4).accessibilityIdentifier("player.primary")
                 .accessibilityLabel("자동 스크롤").accessibilityValue(primarySubtitle)
@@ -422,7 +424,7 @@ private struct PlayerPane: View {
             row("viewfinder", "몰입 모드", "조작창을 숨기고 더 크게 보기", id: "menu.focus") { panel = nil; setFocus(true) }
             row("checkmark.shield", session.site == .youtube ? "유튜브 광고 차단" : "광고 서버 차단", session.adBlock ? "켜짐 · 이 사이트에 적용" : "꺼짐", selected: session.adBlock, id: "menu.adblock") { session.setAdBlock(!session.adBlock); panel = nil }
             row("arrow.clockwise", "새로고침", "페이지를 다시 불러오기", id: "menu.reload") { panel = nil; session.reload() }
-            row("info.circle", "앱 정보", "QuietScroll 0.13.2 · 앱 자체 광고 없음", id: "menu.about") { panel = .about }
+            row("info.circle", "앱 정보", "QuietScroll · 앱 자체 광고 없음", id: "menu.about") { panel = .about }
         case .appearance:
             appearanceSettings
         case .playback:
