@@ -16,6 +16,7 @@ def check():
         for base in ["video/resources", "app/src/main/assets", "iosApp/QuietVideoResources"]:
             assert hashlib.sha256((ROOT / base / name).read_bytes()).hexdigest() == digest, (base, name)
     android = text("app/src/main/java/com/personal/quietscroll/QuietScrollVideoActivity.kt")
+    assert (ROOT / "app/src/main/res/values/quietscroll_video.xml").exists()
     assert "pauseNativeMusic()" in android and "web.destroy()" in android
     assert "MusicPane" not in android and "MusicPlaybackService" not in android
     ios = text("iosApp/iosApp/QuietVideo/PlayerScreen.swift")
