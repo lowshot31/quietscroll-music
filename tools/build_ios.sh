@@ -7,12 +7,14 @@ case "$configuration" in Release|Debug) ;; *) echo "Invalid iOS configuration" >
 mkdir -p build
 bash iosApp/scripts/test-native-customization.sh | tee build/ios-native-tests.log
 xcodebuild -version
-xcodebuild -quiet \
+# Xcode 27 can report a successful warning-emitting Swift compile as failed
+# with -quiet. Keep raw output in a file and print bounded progress instead.
+xcodebuild \
   -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -configuration "$configuration" -sdk iphoneos \
   -destination 'generic/platform=iOS' -derivedDataPath build/dd \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build \
-  > >(tee build/ios-build.log) 2>&1 &
+  > build/ios-build.log 2>&1 &
 build_pid=$!
 (
   while kill -0 "$build_pid" 2>/dev/null; do
@@ -20,6 +22,7 @@ build_pid=$!
     kill -0 "$build_pid" 2>/dev/null || break
     echo "::group::Native build progress $(date -u '+%H:%M:%S UTC')"
     ps -axo pid=,ucomm=,pcpu=,rss= | sort -k3 -nr | head -n 8 || true
+    tail -n 8 build/ios-build.log || true
     echo "::endgroup::"
   done
 ) &
@@ -29,4 +32,5 @@ set +e
 wait "$build_pid"
 build_status=$?
 set -e
+if [ "$build_status" -ne 0 ]; then tail -n 100 build/ios-build.log; fi
 exit "$build_status"
