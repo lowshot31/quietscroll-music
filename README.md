@@ -15,7 +15,7 @@ Android와 iOS는 같은 앱 안에서 모드를 바꿉니다. Windows는 같은
 
 ## 현재 상태
 
-1.0.0 RC 개발 중입니다. 공개 소스가 있다는 사실과 플랫폼 실행 검증 완료는 구별합니다. 첫 빌드가 통과하고 실제 결과물을 검사한 뒤 Releases에 후보판을 게시합니다. 이전 Laya 배포 파일을 QuietScroll 빌드로 안내하지 않습니다.
+[1.0.0 RC1 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.1)에서 검증한 Android APK와 Windows ZIP을 제공합니다. iOS 통합 IPA는 Codemagic 빌드·패키지 검증 후 같은 릴리즈에 추가합니다. 플랫폼별 검증 범위는 [검증 기록](docs/verification.md)에 적었습니다.
 
 - Android: APK, 기존 QuietScroll 앱 ID 유지. 업데이트 파일은 기존 로컬 서명 키로 서명합니다.
 - iOS: iOS 17 이상, SideStore 등에서 개인 서명이 필요한 IPA. Apple 계정 로그인 없이 빌드합니다.

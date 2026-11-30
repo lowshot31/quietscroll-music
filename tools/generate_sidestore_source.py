@@ -18,7 +18,9 @@ def generate(ipa: Path, tag: str):
         info = plistlib.loads(package.read(member))
     icon = f"https://raw.githubusercontent.com/{REPO}/main/assets/quietscroll-icon.png"
     privacy = {k: v for k, v in info.items() if k.startswith("NS") and k.endswith("UsageDescription")}
-    entitlements = plistlib.loads((ROOT / "iosApp/iosApp/iosApp.entitlements").read_bytes())
+    entitlements = set()
+    for path in ["iosApp/iosApp/iosApp.entitlements", "iosApp/LayaWidgets/LayaWidgets.entitlements"]:
+        entitlements.update(plistlib.loads((ROOT / path).read_bytes()))
     return {
         "name": "QuietScroll",
         "identifier": "io.github.lowshot31.quietscroll.unified.source",
@@ -35,7 +37,7 @@ def generate(ipa: Path, tag: str):
             "subtitle": "음악과 쇼츠를 한 앱에서",
             "localizedDescription": "음악은 네이티브 재생으로, 동영상은 필요할 때만 실행합니다. 무손실 공급원은 실제 지원되는 곡과 사용자 브라우저 인증에 의존합니다.",
             "iconURL": icon,
-            "category": "music",
+            "category": "entertainment",
             "versions": [{
                 "version": info["CFBundleShortVersionString"],
                 "buildVersion": info["CFBundleVersion"],
@@ -43,9 +45,10 @@ def generate(ipa: Path, tag: str):
                 "localizedDescription": "1.0.0 RC: 무손실·오프라인 음악과 YouTube·Shorts·Reels를 통합했습니다. 기본 배경은 정지 이미지이며 영상 모드를 닫으면 정리합니다. 개인 서명용 테스트 배포입니다. 실기기 및 공급원 인증 이후 검사가 필요한 항목은 저장소 검증 기록을 확인하세요.",
                 "downloadURL": f"https://github.com/{REPO}/releases/download/{tag}/{ipa.name}",
                 "size": report["bytes"],
+                "sha256": report["sha256"],
                 "minOSVersion": info.get("MinimumOSVersion", "17.0"),
             }],
-            "appPermissions": {"entitlements": list(entitlements), "privacy": privacy},
+            "appPermissions": {"entitlements": sorted(entitlements), "privacy": privacy},
         }],
         "news": [],
     }
