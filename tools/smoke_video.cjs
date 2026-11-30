@@ -42,8 +42,29 @@ const assert = require('node:assert/strict');
     await page.screenshot({path:path.join(out,'video-wide.png')});
     const content=context.pages().find(p=>p.url().includes('youtube.com'));
     await content.screenshot({path:path.join(out,'youtube-surface.png')});
+    await page.getByRole('button',{name:'재생 또는 일시정지'}).click();
+    let progressed=false;
+    for(let attempt=0;attempt<15;attempt++){
+      try {progressed=await content.evaluate(()=>Array.from(document.querySelectorAll('video')).some(v=>v.currentTime>0.1&&Number.isFinite(v.duration)&&v.duration>0));}
+      catch {}
+      if(progressed)break;
+      await page.waitForTimeout(1000);
+    }
     const mediaState=await content.evaluate(()=>({title:document.title,videos:document.querySelectorAll('video').length,state:globalThis.__quietVideoState||null}));
-    console.log(JSON.stringify({mediaState}));
+    let autoAdvanced=false;
+    if(progressed){
+      const initial=mediaState.state?.clipURL;
+      await page.getByRole('button',{name:'자동 넘김 꺼짐',exact:true}).click();
+      await content.evaluate(()=>{const v=globalThis.QuietScrollSites?.video();if(v&&Number.isFinite(v.duration))v.currentTime=Math.max(0,v.duration-1.5)});
+      for(let attempt=0;attempt<12;attempt++){
+        await page.waitForTimeout(1000);
+        try {autoAdvanced=await content.evaluate(initial=>{const s=globalThis.__quietVideoState;return !!s?.clipURL&&s.clipURL!==initial},initial);}
+        catch {}
+        if(autoAdvanced)break;
+      }
+      assert(autoAdvanced,'A playing Short must advance automatically after its end');
+    }
+    console.log(JSON.stringify({mediaState,livePlaybackProgressed:progressed,autoAdvanced}));
 
     const session=await context.newCDPSession(page);
     await session.send('Emulation.setDeviceMetricsOverride',{width:430,height:700,deviceScaleFactor:1,mobile:false});
@@ -51,7 +72,7 @@ const assert = require('node:assert/strict');
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
     assert.equal(overflow,false,'430px controls must not overflow horizontally');
     await page.screenshot({path:path.join(out,'video-compact.png')});
-    fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:true,silent:true,surfaces,mediaState,compactOverflow:overflow},null,2));
+    fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:true,silent:true,surfaces,mediaState,livePlaybackProgressed:progressed,autoAdvanced,compactOverflow:overflow},null,2));
     await page.getByRole('button',{name:'‹ 음악',exact:true}).click();
   } finally {
     const socket=require('node:net').connect(pipe);

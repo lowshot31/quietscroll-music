@@ -37,6 +37,11 @@ def verify(path, platform):
                 assert hashlib.sha256(archive.read(member)).hexdigest() == digest, member
                 required.append(member)
         else:
+            original_names = dict(zip([n.replace("\\", "/") for n in names], names))
+            manifest = json.loads((ROOT / "video/source-manifest.json").read_text())
+            for name, digest in manifest["resources"].items():
+                member = next(n for n in original_names if n.endswith("/video-helper/resources/video/" + name))
+                assert hashlib.sha256(archive.read(original_names[member])).hexdigest() == digest, member
             names = [n.replace("\\", "/") for n in names]
             assert any(n.endswith("/QuietScroll.exe") for n in names), "Missing native music launcher"
             assert any(n.endswith("/video-helper/QuietScrollVideo.exe") for n in names), "Missing on-demand video runtime"

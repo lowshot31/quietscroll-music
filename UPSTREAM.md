@@ -9,6 +9,7 @@ Our changes:
 - Open YouTube, Shorts and Reels on demand from the music home screen. Android/iOS use the original native QuietScroll video surface. Windows bundles a video-only component which runs only while that mode is open.
 - Pause the previous audio owner when entering the other mode. Destroy/clear the video surface when returning to music.
 - Validate audio headers and declared byte counts before publishing a downloaded file. Reject HTML/JSON/playlist errors disguised as audio.
+- Default to still album artwork and direct guest startup; animated Canvas and account setup remain opt-in.
 - Keep Wi-Fi playback and explicit downloads lossless where the configured source supplies it. Mobile streaming defaults to the High tier; users can change it.
 - Remove automatic installation-presence pings and automatic renewal from external browser cookie databases. Explicit login/import UI remains a user action.
 - Use this repository for updates, keep signing keys out of source and build personal-signing iOS packages without an Apple account.
