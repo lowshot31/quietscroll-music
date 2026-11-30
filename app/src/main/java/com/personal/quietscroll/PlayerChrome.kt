@@ -1,5 +1,7 @@
 package com.personal.quietscroll
 
+import com.music.laya.R
+
 import android.app.Activity
 import android.app.Dialog
 import android.content.res.ColorStateList

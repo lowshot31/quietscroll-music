@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: quietscroll-${{ github.ref }}
+  group: quietscroll-${{ github.ref }}-${{ inputs.platform || 'all' }}
   cancel-in-progress: false
 jobs:
   shared:

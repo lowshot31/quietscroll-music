@@ -27,7 +27,18 @@ def sync(source):
     android = source / "android/app/src/main/java/com/personal/quietscroll"
     target = ROOT / "app/src/main/java/com/personal/quietscroll"
     target.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(android / "PlayerChrome.kt", target / "PlayerChrome.kt")
+    write(target / "PlayerChrome.kt", (android / "PlayerChrome.kt").read_text(encoding="utf-8").replace("package com.personal.quietscroll", "package com.personal.quietscroll\n\nimport com.music.laya.R", 1))
+    for name in ["sheet_enter.xml", "sheet_exit.xml"]:
+        destination = ROOT / "app/src/main/res/anim" / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / "android/app/src/main/res/anim" / name, destination)
+    write(ROOT / "app/src/main/res/values/quietscroll_video.xml", '''<resources>
+    <style name="QuietSheetAnimation">
+        <item name="android:windowEnterAnimation">@anim/sheet_enter</item>
+        <item name="android:windowExitAnimation">@anim/sheet_exit</item>
+    </style>
+</resources>
+''')
     text = (android / "MainActivity.kt").read_text(encoding="utf-8")
     text = text.replace("class MainActivity : Activity()", "class QuietScrollVideoActivity : Activity()")
     text = text.replace("this@MainActivity", "this@QuietScrollVideoActivity")
