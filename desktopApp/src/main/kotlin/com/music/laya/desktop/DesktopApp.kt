@@ -1681,6 +1681,11 @@ fun LayaDesktopApp() {
             },
         )
     }
+    androidx.compose.runtime.DisposableEffect(playbackEngine) {
+        DesktopVideoMode.pauseMusic = { playbackEngine.pause() }
+        onDispose { DesktopVideoMode.pauseMusic = null }
+    }
+
     val partySync = remember(playbackEngine) {
         DesktopPartySync(
             scope = scope,

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Laya</string>
+    <string name="app_name">QuietScroll</string>
     <string name="playback_channel_name">এখন চলছে</string>
     <string name="download_channel_name">ডাউনলোড</string>
     <string name="download_channel_description">আপনার Music ফোল্ডারে যে গানগুলো সেভ হচ্ছে</string>

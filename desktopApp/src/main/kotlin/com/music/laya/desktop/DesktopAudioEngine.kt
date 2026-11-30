@@ -235,6 +235,7 @@ class DesktopPlaybackEngine(
     // ---- the surface the application uses -------------------------------
 
     fun load(song: Song, playWhenReady: Boolean = true, startAtMs: Long = 0L) {
+        if (playWhenReady) DesktopVideoMode.closeForMusic()
         retryingSongId = null
         // A new track: what its predecessor's versions were playing is no longer wanted.
         versionStreams.clear()
@@ -522,6 +523,7 @@ class DesktopPlaybackEngine(
     }
 
     fun play() {
+        DesktopVideoMode.closeForMusic()
         paused = false
         _state.update { it.copy(isPlaying = true) }
     }
@@ -546,7 +548,7 @@ class DesktopPlaybackEngine(
 
     fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
-        sink.gain = volume
+        sink.gain = if (System.getenv("QUIETSCROLL_QA_MUTE") == "1") 0f else volume
         _state.update { it.copy(volume = volume) }
     }
 
@@ -1513,7 +1515,7 @@ class DesktopPlaybackEngine(
             _state.update { it.copy(isPlaying = false, error = "No audio output: ${failure.message}") }
             return
         }
-        sink.gain = volume
+        sink.gain = if (System.getenv("QUIETSCROLL_QA_MUTE") == "1") 0f else volume
         framesWritten = sink.framesPlayed()
         speedProcessor = DesktopAudioSpeed(sink.format.channels, sink.format.sampleRate)
         spatial = DesktopSpatialAudio(sink.format.channels, sink.format.sampleRate)
@@ -1539,7 +1541,7 @@ class DesktopPlaybackEngine(
         val positionUs = playhead.peek(framesWritten)
         sink.open(decoded.copy(bytesPerSample = precisionBytes(), isFloat = preferFloat))
             .onSuccess {
-                sink.gain = volume
+                sink.gain = if (System.getenv("QUIETSCROLL_QA_MUTE") == "1") 0f else volume
                 framesWritten = sink.framesPlayed()
                 buildChain()
                 // A reopened line counts frames from zero again, so the clock has to be rebased

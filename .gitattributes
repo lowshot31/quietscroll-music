@@ -1,2 +1,8 @@
 native/ffmpeg/build.sh text eol=lf
 graphify-out/graph.json merge=graphify
+
+# Keep the shared video resource hashes portable across build hosts.
+/video/resources/* text eol=lf
+/app/src/main/assets/*.js text eol=lf
+/app/src/main/assets/*.json text eol=lf
+/iosApp/QuietVideoResources/* text eol=lf

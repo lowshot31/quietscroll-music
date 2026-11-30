@@ -1185,7 +1185,7 @@ object Downloads {
                 taggable = true,
                 offlineHls = Manifest(stream.url, stream.headers, dash = dash).takeIf { packaged },
                 write = { sink, onProgress ->
-                    Downloader.fetchDirect(stream.url, stream.headers, sink, onProgress)
+                    Downloader.fetchDirect(stream.url, stream.headers, stream.format, sink, onProgress)
                 },
             )
         }

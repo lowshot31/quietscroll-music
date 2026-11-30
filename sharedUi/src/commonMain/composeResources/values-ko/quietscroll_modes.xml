@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="quietscroll_mode_music">음악</string>
+<string name="quietscroll_mode_videos">동영상 · 쇼츠 · 릴스</string>
+</resources>

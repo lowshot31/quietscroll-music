@@ -75,7 +75,7 @@ android {
     ndkVersion = "28.2.13676358"
     compileSdk = 37
     defaultConfig {
-        applicationId = "com.music.laya"
+        applicationId = "com.personal.quietscroll"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
@@ -137,7 +137,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.dev.laya"
+            applicationId = "com.personal.quietscroll.dev"
             resValue("string", "app_name", "Laya Dev")
         }
         create("prod") {
@@ -264,6 +264,7 @@ val newPipeExtractorRaw: Configuration by configurations.creating {
     isCanBeConsumed = false
 }
 dependencies {
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.webkit:webkit:1.18.0")
     newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
 }
@@ -281,6 +282,7 @@ val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>
 }
 
 dependencies {
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation(project(":shared"))
     implementation(project(":sharedUi"))
 

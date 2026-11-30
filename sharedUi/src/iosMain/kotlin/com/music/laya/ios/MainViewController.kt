@@ -53,7 +53,9 @@ fun MainViewController(
     /** Serves an HLS index on loopback; every segment is fetched with [headers] through the app's own URLSession. */
     registerTidalHls: (playlist: String, segments: List<String>, headers: Map<String, String>) -> String?,
     onStatusBarLight: (Boolean) -> Unit,
+    openVideo: () -> Unit,
 ): UIViewController {
+    QuietScrollVideoMode.open = openVideo
     // Not NSLog: Kotlin strings passed through its C varargs crash (EXC_BAD_ACCESS).
     DebugLog.sink = DebugLog.Sink { level, tag, message, error -> println("$tag/$level: $message ${error ?: ""}") }
     TrackLog.echo = { level, tag, message, error -> println("$tag/$level: $message ${error ?: ""}") }

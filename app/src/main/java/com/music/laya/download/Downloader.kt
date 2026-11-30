@@ -5,6 +5,8 @@ import com.music.laya.data.Http
 import com.music.laya.data.innertube.PlayerClient
 import com.music.laya.data.innertube.StreamResolver
 import com.music.laya.data.sources.StreamFormat
+import com.music.laya.data.sources.AudioFileValidation
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -166,6 +168,7 @@ object Downloader {
     suspend fun fetchDirect(
         url: String,
         headers: Map<String, String>,
+        format: StreamFormat,
         sink: OutputStream,
         onProgress: (written: Long, total: Long) -> Unit,
     ): Long = withContext(Dispatchers.IO) {
@@ -179,12 +182,14 @@ object Downloader {
             val total = response.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0 }
             val source = body.byteStream()
             val buffer = ByteArray(BUFFER_BYTES)
+            val head = ByteArrayOutputStream(AudioFileValidation.PROBE_BYTES)
             var written = 0L
 
             while (true) {
                 coroutineContext.ensureActive()
                 val read = source.read(buffer)
                 if (read == -1) break
+                if (head.size() < AudioFileValidation.PROBE_BYTES) head.write(buffer, 0, minOf(read, AudioFileValidation.PROBE_BYTES - head.size()))
                 sink.write(buffer, 0, read)
                 written += read
                 if (total != null) onProgress(written, total)
@@ -195,10 +200,7 @@ object Downloader {
             // pending-row dance cannot catch on its own: nothing threw, so
             // committing would publish a file that looks whole and stops
             // halfway through the song.
-            if (total != null && written < total) {
-                error("Download stopped at ${written}B of $total — try again")
-            }
-            if (written == 0L) error("Download failed: nothing was sent")
+            AudioFileValidation.requireComplete(head.toByteArray(), written, total, format.codec)
             Log.d(TAG, "fetched ${written}B directly")
             written
         }

@@ -245,7 +245,7 @@ class LayaApplication : Application(), SingletonImageLoader.Factory {
         // Initialize LastFM with saved settings if available
         initLastfm()
         // The public "apps open right now" count; see Presence.
-        com.music.laya.data.presence.AndroidPresence.install(this)
+        // QuietScroll does not send installation-presence pings.
         backgroundInit.join()
     }
 

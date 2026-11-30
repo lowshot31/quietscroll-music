@@ -99,8 +99,8 @@ internal object DesktopAccounts {
             return session
         }
 
-        DesktopTrackLog.log("the stored session has expired; looking for a fresh one in the browser it came from")
-        val renewed = renewFromBrowser(account)
+        DesktopTrackLog.log("the stored session has expired; sign in again from Accounts")
+        val renewed: DesktopYouTubeAuth.Session? = null
         if (renewed == null) {
             // Anonymous rather than broken.
             DesktopTrackLog.log("could not renew the session; browsing as a guest until it is signed in again")

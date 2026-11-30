@@ -371,6 +371,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        com.personal.quietscroll.QuietScrollVideoMode.attach(this)
         com.music.laya.ui.player.VideoPictureInPicture.attach(this)
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time LayaApp first reads it.

@@ -53,6 +53,9 @@ internal object IosSettingsHost : SettingsHost {
 }
 
 internal object IosAppUiHost : AppUiHost {
+    override val hasVideos = true
+    override fun openVideos() = QuietScrollVideoMode.open()
+
     override val swipeToPlayNext = AppSettings.swipeToPlayNext
     override val homeRecentsViewType = AppSettings.homeRecentsViewType
     override fun setHomeRecentsViewType(value: LibraryViewType) = AppSettings.setHomeRecentsViewType(value)

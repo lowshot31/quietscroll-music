@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.StateFlow
  * either way. Installed once at start, beside [com.music.laya.ui.player.PlayerPlatform].
  */
 interface AppUiHost {
+    val hasVideos: Boolean get() = false
+    fun openVideos() {}
+
     /** A swipe on a track row plays it next rather than adding it to the end of the queue. */
     val swipeToPlayNext: StateFlow<Boolean>
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="quietscroll_mode_music">Music</string>
+<string name="quietscroll_mode_videos">Video · Shorts · Reels</string>
+</resources>

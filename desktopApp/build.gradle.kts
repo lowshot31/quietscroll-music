@@ -667,6 +667,7 @@ compose.desktop {
         }
 
         nativeDistributions {
+            appResourcesRootDir.set(project.layout.projectDirectory.dir("packaging/resources"))
             targetFormats(
                 TargetFormat.Dmg,
                 TargetFormat.Pkg,
@@ -675,7 +676,7 @@ compose.desktop {
                 TargetFormat.Deb,
                 TargetFormat.Rpm,
             )
-            packageName = "Laya"
+            packageName = "QuietScroll"
             packageVersion = nativePackageVersion
             description = if (targetOs == "windows") "Laya" else "Aesthetic YouTube Music client"
             vendor = "Laya contributors"
@@ -709,7 +710,7 @@ compose.desktop {
                 iconFile.set(project.file("packaging/icons/AppIcon.icns"))
                 bundleID = "com.music.laya"
                 appCategory = "public.app-category.music"
-                dockName = "Laya"
+                dockName = "QuietScroll"
                 infoPlist {
                     extraKeysRawXml = """
                         <key>NSRequiresAquaSystemAppearance</key>
@@ -733,7 +734,7 @@ compose.desktop {
             windows {
                 iconFile.set(project.file("packaging/icons/AppIcon.ico"))
                 upgradeUuid = "8cf8f381-55fe-4d99-9116-863b769e2de5"
-                menuGroup = "Laya"
+                menuGroup = "QuietScroll"
                 shortcut = true
                 dirChooser = false
                 perUserInstall = true

@@ -281,6 +281,7 @@ final class AVAudioEngineImpl: NSObject, AudioEngine {
 
     private func playOnMain(url: String, headers: [String: String], mimeType: String, contentLength: Int64, chunkBytes: Int64,
                             fileDurationMs: Int64, asked: CFTimeInterval) {
+        MainActor.assumeIsolated { QuietScrollVideoMode.shared.closeForMusic() }
         // Where a start spends its time before AVPlayer has the item: a Tidal fallback once took 6.9 s between Kotlin
         // handing the track over and the engine starting it, with nothing logged in between.
         var stages: [(String, CFTimeInterval)] = []
@@ -493,6 +494,7 @@ final class AVAudioEngineImpl: NSObject, AudioEngine {
     }
 
     func resume() {
+        MainActor.assumeIsolated { QuietScrollVideoMode.shared.closeForMusic() }
         activateSession()
         go()
         reportProgress()

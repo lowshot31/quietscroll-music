@@ -3,6 +3,7 @@ import LayaKit
 
 @main
 struct iOSApp: App {
+    @StateObject private var video = QuietScrollVideoMode.shared
     @UIApplicationDelegateAdaptor(QuickActionsAppDelegate.self) private var quickActions
     /// One engine for the app's lifetime; Kotlin drives it.
     static let audioEngine = AVAudioEngineImpl()
@@ -35,6 +36,11 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ComposeView().ignoresSafeArea()
+                .fullScreenCover(isPresented: $video.visible, onDismiss: { video.shutdown() }) {
+                    if let sessions = video.sessions {
+                        QuietScrollVideoScreen(store: sessions, onClose: { video.closeForMusic() })
+                    }
+                }
                 .onOpenURL { url in
                     if IosWidgets.shared.handleUrl(url: url.absoluteString) { return }
                     _ = IosPartyKt.handleInviteUrl(url: url.absoluteString)
@@ -51,7 +57,8 @@ struct ComposeView: UIViewControllerRepresentable {
             registerTidalHls: { playlist, segments, headers in
                 TidalHlsServer.shared.register(playlist: playlist, segments: segments, headers: headers)
             },
-            onStatusBarLight: { light in host.light = light.boolValue }
+            onStatusBarLight: { light in host.light = light.boolValue },
+            openVideo: { QuietScrollVideoMode.shared.open() }
         ))
         return host
     }

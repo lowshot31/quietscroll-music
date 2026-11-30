@@ -58,6 +58,9 @@ import kotlin.math.roundToInt
 
 /** The shared pages' settings and downloads, from the desktop's preferences. */
 internal object DesktopAppUiHost : AppUiHost {
+    override val hasVideos = DesktopPlatform.isWindows
+    override fun openVideos() = DesktopVideoMode.open()
+
 
     private val persistence = DesktopPersistence()
 

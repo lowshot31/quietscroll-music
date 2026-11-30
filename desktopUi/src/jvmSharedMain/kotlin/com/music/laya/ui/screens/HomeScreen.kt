@@ -168,6 +168,20 @@ fun HomeScreen(
             if (title != null) {
                 item { HomeTitle(title) }
             }
+            if (AppUi.host.hasVideos) {
+                item(key = "quietscroll-mode") {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(Res.string.quietscroll_mode_music), style = MaterialTheme.typography.titleMedium)
+                        androidx.compose.material3.FilledTonalButton(onClick = { AppUi.host.openVideos() }) {
+                            Text(stringResource(Res.string.quietscroll_mode_videos))
+                        }
+                    }
+                }
+            }
             if (!signedIn && onSignIn != null) {
                 item {
                     SignInBanner(onSignIn = onSignIn, modifier = Modifier.padding(bottom = 8.dp))

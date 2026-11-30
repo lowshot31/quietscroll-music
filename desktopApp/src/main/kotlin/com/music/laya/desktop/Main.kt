@@ -65,7 +65,7 @@ fun main() {
         ).asTokenProvider(),
     )
     // The public "apps open right now" count; see Presence.
-    DesktopPresence.install()
+    // QuietScroll does not send installation-presence pings.
     desktopMain()
 }
 
@@ -98,7 +98,7 @@ private fun desktopMain() = application {
     Window(
         onCloseRequest = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
         visible = visible,
-        title = "Laya",
+        title = "QuietScroll",
         icon = painterResource(Res.drawable.logo),
         state = state,
         // No system title bar on Windows, where the application draws its own instead — see
@@ -145,7 +145,7 @@ private fun desktopMain() = application {
                 openingSize.width.value.roundToInt(),
                 openingSize.height.value.roundToInt(),
             )
-            if (DesktopPlatform.isWindows && DesktopWindowsFrame.install("Laya")) {
+            if (DesktopPlatform.isWindows && DesktopWindowsFrame.install("QuietScroll")) {
                 DesktopWindowBackdrop.apply()
             } else if (DesktopPlatform.isMac && DesktopMacFrame.install(composeWindow)) {
                 DesktopWindowBackdrop.apply()

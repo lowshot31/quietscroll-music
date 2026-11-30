@@ -1,0 +1,10 @@
+{
+  "origin": "QuietScroll video engine",
+  "resources": {
+    "player-core.js": "06bc908862aeda67d1b7ce12d66af5b86b8fb0ff9c614f71e4ccc8d45f7c8281",
+    "site-adapters.js": "1b8e474e636def9330fb78fe4d40ed8988ebd5cc762c5b5379508b3d5a64bff6",
+    "player-bridge.js": "f5d218605e854787aa103a2d6bba3fafd1f66f992be168c28c8876ddcc0acb5e",
+    "youtube-adblock.js": "3b35b118af38de32c3de766fdb8e38d7e6d71b32329a63445d5a9c7c0390eaca",
+    "content-blockers.json": "73bd057c9128fbdf01696e9b80b2bd9ae3fa255b7c50d40cb46ae65dec80e137"
+  }
+}

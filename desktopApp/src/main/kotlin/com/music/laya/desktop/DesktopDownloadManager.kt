@@ -2,6 +2,7 @@ package com.music.laya.desktop
 
 import com.music.laya.data.YtMusicRepository
 import com.music.laya.data.model.Song
+import com.music.laya.data.sources.AudioFileValidation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -38,7 +39,7 @@ object DesktopDownloadManager {
             }
             fun saved(file: Path) = track.copy(localUri = file.toUri().toString(), localPath = file.toString())
             val stream = DesktopMusicSources.resolve(track, quality, forDownload = true).getOrThrow()
-            val directory = Path.of(System.getProperty("user.home"), "Music", "Laya")
+            val directory = Path.of(System.getProperty("user.home"), "Music", "QuietScroll")
             Files.createDirectories(directory)
             val safeName = buildString {
                 append(track.artist)
@@ -51,7 +52,7 @@ object DesktopDownloadManager {
             val extension = stream.format.fileExtension().let { if (manifest && it != "flac") "m4a" else it }
             val target = directory.resolve("$safeName.$extension")
             val temporary = directory.resolve(".$safeName.$extension.part")
-            if (Files.isRegularFile(target) && Files.size(target) > 0L) {
+            if (Files.isRegularFile(target) && runCatching { verifyFile(target, extension); true }.getOrDefault(false)) {
                 return Result.success(saved(target))
             }
 
@@ -67,11 +68,12 @@ object DesktopDownloadManager {
                         userAgent = DOWNLOAD_USER_AGENT,
                     ) { done, total -> onProgress(done, total) }
                 }
-                check(Files.size(temporary) > 0L) { "Download failed: nothing was sent" }
+                verifyFile(temporary, extension)
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
                 return Result.success(saved(target))
             }
 
+            var expectedBytes: Long? = null
             val existing = if (Files.isRegularFile(temporary)) Files.size(temporary) else 0L
             val request = DesktopDownloadHttp.request(
                 stream.url,
@@ -89,6 +91,7 @@ object DesktopDownloadManager {
                     ?.toLongOrNull()
                     ?.takeIf { it > 0L }
                     ?: body.contentLength().takeIf { it > 0L }?.let { it + offset }
+                expectedBytes = total
                 if (!append && existing > 0L) Files.deleteIfExists(temporary)
                 Files.newOutputStream(
                     temporary,
@@ -112,7 +115,7 @@ object DesktopDownloadManager {
                     }
                 }
             }
-            check(Files.size(temporary) > 0L) { "Download failed: nothing was sent" }
+            verifyFile(temporary, extension, expectedBytes)
             runCatching {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             }.getOrElse {
@@ -126,6 +129,11 @@ object DesktopDownloadManager {
         } finally {
             if (job != null) activeJobs.remove(song.videoId, job)
         }
+    }
+
+    internal fun verifyFile(file: Path, codec: String, expected: Long? = null) {
+        val head = Files.newInputStream(file).use { it.readNBytes(AudioFileValidation.PROBE_BYTES) }
+        AudioFileValidation.requireComplete(head, Files.size(file), expected, codec)
     }
 
     fun cancel(videoId: String) {

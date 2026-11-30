@@ -13,6 +13,7 @@ import com.music.laya.data.model.UiState
 import com.music.laya.data.settings.AppSettings
 import com.music.laya.data.settings.DownloadQuality
 import com.music.laya.data.sources.SourceResolver
+import com.music.laya.data.sources.AudioFileValidation
 import com.music.laya.data.sources.TrackMatcher
 import com.music.laya.data.sources.lossless.DashAudio
 import com.music.laya.platform.ioDispatcher
@@ -263,7 +264,11 @@ internal object IosDownloads {
                     if (pct != shown) { shown = pct; set(id, IosDownloadState.Running(pct / 100f)) }
                 }
             }
-            check(fs.metadataOrNull(tmp)?.size?.let { it > 0 } == true) { "Nothing was downloaded" }
+            val length = fs.metadataOrNull(tmp)?.size ?: 0L
+            val head = fs.source(tmp).buffer().use {
+                it.readByteArray(minOf(AudioFileValidation.PROBE_BYTES.toLong(), length))
+            }
+            AudioFileValidation.requireComplete(head, length, codec = route.ext)
             fs.atomicMove(tmp, target)
         } finally {
             fs.delete(tmp, mustExist = false)
@@ -394,7 +399,7 @@ internal object IosDownloads {
                         total?.let { progress(written, it) }
                     }
                 }
-                if (total != null && written < total!!) error("Download stopped at ${written}B of $total")
+                if (total != null && written != total!!) error("Download stopped at ${written}B of $total")
                 return
             } catch (e: CancellationException) {
                 throw e

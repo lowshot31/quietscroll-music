@@ -12,7 +12,7 @@ import java.util.prefs.Preferences
 
 /** Small OS-backed store for desktop state; no Android Context is required. */
 class DesktopPersistence {
-    internal val preferences = Preferences.userRoot().node("com.music.laya.desktop")
+    internal val preferences = Preferences.userRoot().node("com.personal.quietscroll.desktop")
     private val sourceJson = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
