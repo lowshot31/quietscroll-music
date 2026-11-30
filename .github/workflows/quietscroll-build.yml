@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: quietscroll-${{ github.ref }}-${{ inputs.platform || 'all' }}
+  group: quietscroll-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   shared:
@@ -159,7 +159,7 @@ jobs:
           cd iosApp && xcodegen generate
       - name: Compile unified iOS app without account signing
         run: |
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
+          bash tools/build_ios.sh
       - name: Ad-hoc sign and package for personal signing
         run: |
           APP=build/dd/Build/Products/Release-iphoneos/QuietScroll.app
@@ -177,3 +177,10 @@ jobs:
           name: quietscroll-ios
           path: dist/*
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-build-diagnostics
+          path: |
+            build/ios-build.log
+            build/ios-native-tests.log
