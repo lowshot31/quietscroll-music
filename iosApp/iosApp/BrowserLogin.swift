@@ -52,6 +52,10 @@ final class BrowserLogin: ObservableObject {
         return data
     }
     func begin(service: String, destination: String) {
+        guard #available(iOS 18.0, *) else {
+            IosBrowserConnection.shared.failed(message: "브라우저 연결은 iOS 18 이상에서 사용할 수 있어요. 이 기기에서는 앱 안에서 로그인해 주세요.")
+            return
+        }
         guard !applying, !YTMUWGSettingEnabled(), let service = BrowserLoginEnvelope.Service(rawValue: service),
               let destination = BrowserLoginEnvelope.Destination(rawValue: destination) else {
             IosBrowserConnection.shared.failed(message: "현재 연결에서는 앱 안에서 로그인해 주세요. 외부 브라우저에는 앱 전용 프록시가 적용되지 않아요.")

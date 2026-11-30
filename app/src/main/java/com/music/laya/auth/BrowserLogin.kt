@@ -36,6 +36,12 @@ object BrowserLogin {
         else if (Http.configuredRoute.kind != AppProxyKind.DIRECT) {
             "앱 전용 프록시는 외부 브라우저에 적용되지 않아요. 현재 연결에서는 앱 안에서 로그인해 주세요."
         } else {
+            val browser = context.packageManager.resolveActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(BrowserLoginEnvelope.CONNECT_PAGE)).addCategory(Intent.CATEGORY_BROWSABLE),
+                android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            check(browser in setOf("org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix", "org.mozilla.fennec_fdroid")) {
+                "UNSUPPORTED_BROWSER"
+            }
             val random = SecureRandom()
             val ticket = BrowserLoginEnvelope.Ticket(
                 BrowserLoginEnvelope.encode(ByteArray(32).also(random::nextBytes)),
@@ -48,7 +54,10 @@ object BrowserLogin {
                 .addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             null
         }
-    } catch (_: Exception) { "브라우저 연결을 시작할 수 없어요. 앱 안에서 로그인하거나 다시 시도해 주세요." }
+    } catch (error: Exception) {
+        if (error.message == "UNSUPPORTED_BROWSER") "Firefox를 기본 브라우저로 설정하고 Voryve 연결 확장을 설치해 주세요. Chrome에서는 앱 안에서 로그인할 수 있어요."
+        else "브라우저 연결을 시작할 수 없어요. 앱 안에서 로그인하거나 다시 시도해 주세요."
+    }
 
     fun cancel(context: Context) { runCatching { prefs(context).edit().remove("ticket").apply() } }
     fun takeYouTubeImport(context: Context): Boolean = runCatching {

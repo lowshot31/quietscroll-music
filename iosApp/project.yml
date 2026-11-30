@@ -101,6 +101,7 @@ targets:
     sources:
       - VoryveBrowserExtension
       - BrowserConnectionShared
+      - Shared/SignedApplicationGroups.swift
     dependencies:
       - sdk: SafariServices.framework
     settings:

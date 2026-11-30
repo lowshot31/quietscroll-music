@@ -14,6 +14,8 @@ precondition(native.domain == ".youtube.com" && native.value == cookies[0].value
 rejects { _ = try BrowserLoginEnvelope.decrypt(callback, ticket: ticket, now: ticket.expires) }
 rejects { _ = try BrowserLoginEnvelope.decrypt(URL(string: callback.absoluteString + "&v=1")!, ticket: ticket, now: now) }
 for bad in fixture["badCallbacks"] as! [String] { rejects { _ = try BrowserLoginEnvelope.decrypt(URL(string: bad)!, ticket: ticket, now: now) } }
+precondition(BrowserLoginMailbox.candidateGroups(host: ["group.renamed", "group.host-only"], extensionGroups: ["group.renamed"], preferred: "group.original") == ["group.renamed"])
+precondition(BrowserLoginMailbox.candidateGroups(host: ["group.host-only"], extensionGroups: ["group.extension-only"], preferred: "group.original").isEmpty)
 let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 defer { try? FileManager.default.removeItem(at: directory) }
 let mailbox = BrowserLoginMailbox(directory: directory)

@@ -22,16 +22,23 @@ struct BrowserLoginMailbox {
         let bundle = Bundle.main
         let host = bundle.bundleURL.pathExtension == "appex"
             ? Bundle(url: bundle.bundleURL.deletingLastPathComponent().deletingLastPathComponent()) ?? bundle : bundle
-        // SideStore/AltStore rewrite the App Group when re-signing. Use their declared mapping only.
         let configured = host.object(forInfoDictionaryKey: "LayaAppGroup") as? String ?? "group.com.personal.quietscroll"
-        var groups = [configured]
-        if let mapped = host.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] { groups = mapped + groups }
-        for group in groups where group.contains("quietscroll") {
+        guard let extensionBundle = Bundle(url: host.bundleURL.appendingPathComponent("PlugIns/VoryveBrowserExtension.appex")) else { throw Failure.unavailable }
+        func groups(_ bundle: Bundle) -> [String] {
+            // Reuse the existing tested Mach-O entitlement parser: SideStore may rename groups.
+            SignedApplicationGroups.read(bundle) ?? (bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String]) ?? [configured]
+        }
+        for group in candidateGroups(host: groups(host), extensionGroups: groups(extensionBundle), preferred: configured) {
             if let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
                 return Self(directory: root.appendingPathComponent("voryve-browser-connection", isDirectory: true))
             }
         }
         throw Failure.unavailable
+    }
+
+    static func candidateGroups(host: [String], extensionGroups: [String], preferred: String) -> [String] {
+        let shared = Set(host).intersection(extensionGroups).filter { !$0.isEmpty }
+        return shared.contains(preferred) ? [preferred] + shared.filter { $0 != preferred }.sorted() : shared.sorted()
     }
 
     private func locked<T>(_ operation: () throws -> T) throws -> T {
