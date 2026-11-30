@@ -1,5 +1,7 @@
 package com.music.laya.ui.theme
 
+import com.music.laya.design.PlayerDesign
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -23,10 +25,10 @@ private val DarkColors = darkColorScheme(
     onPrimary = Color.Black,
     background = Color.Black,
     onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
+    surface = Color(PlayerDesign.DARK_SURFACE),
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
+    surfaceVariant = Color(PlayerDesign.DARK_RAISED),
+    onSurfaceVariant = Color(PlayerDesign.DARK_MUTED),
     outline = Color(0xFF2C2C2E),
 )
 
@@ -35,10 +37,10 @@ private val LightColors = lightColorScheme(
     onPrimary = Color.White,
     background = Color.White,
     onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
+    surface = Color(PlayerDesign.LIGHT_SURFACE),
     onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
+    surfaceVariant = Color(PlayerDesign.LIGHT_RAISED),
+    onSurfaceVariant = Color(PlayerDesign.LIGHT_MUTED),
     outline = Color(0xFFE5E5EA),
 )
 

@@ -5,6 +5,7 @@ cd "$task_root"
 configuration="${QUIETSCROLL_IOS_CONFIGURATION:-Release}"
 case "$configuration" in Release|Debug) ;; *) echo "Invalid iOS configuration" >&2; exit 2;; esac
 mkdir -p build
+python3 tools/sync_player_design.py --check
 bash tools/test_browser_login_native.sh | tee build/browser-login-native-tests.log
 python3 tools/build_browser_extension.py
 bash iosApp/scripts/test-native-customization.sh | tee build/ios-native-tests.log

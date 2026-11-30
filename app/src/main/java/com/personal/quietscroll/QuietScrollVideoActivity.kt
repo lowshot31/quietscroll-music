@@ -1,6 +1,8 @@
 package com.personal.quietscroll
 
 import android.annotation.SuppressLint
+import com.music.laya.data.settings.AppSettings
+import com.music.laya.data.settings.ThemeMode
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -87,6 +89,7 @@ class QuietScrollVideoActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pauseNativeMusic()
+        if (com.music.laya.BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 && intent.getBooleanExtra("quietscroll_test_muted", false))
             getSharedPreferences("qa", MODE_PRIVATE).edit().putBoolean("music-muted", true).apply()
         sessions.forEach { (key, value) ->
@@ -262,21 +265,26 @@ class QuietScrollVideoActivity : Activity() {
             else -> command(value)
         }
     }
-    private val lightMode get() = prefs.getBoolean("appearance-light", false)
-    private fun accentHex(): String {
-        val oldTheme = prefs.getString("theme", "feed")
-        return prefs.getString("appearance-accent", prefs.getString("accent-$oldTheme", ""))?.takeIf {
-            it.matches(Regex("#[a-fA-F0-9]{6}"))
-        }.orEmpty()
+    private val lightMode get() = when (AppSettings.themeMode.value) {
+        ThemeMode.LIGHT -> true
+        ThemeMode.DARK -> false
+        ThemeMode.SYSTEM -> resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK != android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
     private fun applyAppearance() {
-        chrome.setAppearance(lightMode, accentHex().takeIf { it.isNotEmpty() }?.let(Color::parseColor))
+        chrome.setAppearance(lightMode)
+        val canvas = (if (lightMode) com.music.laya.design.PlayerDesign.LIGHT_CANVAS else com.music.laya.design.PlayerDesign.DARK_CANVAS).toInt()
+        window.decorView.setBackgroundColor(canvas)
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+        androidx.core.view.WindowInsetsControllerCompat(window, chrome.root).apply {
+            isAppearanceLightStatusBars = lightMode
+            isAppearanceLightNavigationBars = lightMode
+        }
     }
     private fun appearance() {
-        chrome.appearanceSheet(accentHex()) { light, hex ->
-            prefs.edit().putBoolean("appearance-light", light).putString("appearance-accent", hex).apply()
+        chrome.appearanceSheet(AppSettings.themeMode.value) { mode ->
+            AppSettings.setThemeMode(mode)
             applyAppearance()
-            appearance()
         }
     }
     private fun menu() {
@@ -286,7 +294,7 @@ class QuietScrollVideoActivity : Activity() {
             }
             chrome.sheetRow(body, "play", "Music", "지역별 차트 · 음악 검색 · 나의 보관함") { dialog.dismiss(); openMusic() }
             chrome.sheetRow(body, "sliders", "자동 스크롤·재생 설정", "자동 스크롤 · 넘김 여유 · 시청 종료") { playback() }
-            chrome.sheetRow(body, "sliders", "화면 설정", if (lightMode) "라이트 · 강조색" else "다크 · 강조색") { appearance() }
+            chrome.sheetRow(body, "sliders", "화면 설정", if (lightMode) "라이트 · 음악과 함께 적용" else "다크 · 음악과 함께 적용") { appearance() }
             chrome.sheetRow(body, "link", "링크로 바로 보기", "유튜브 · 쇼츠 · 릴스") { openLink() }
             chrome.sheetRow(body, "focus", "몰입 모드", "조작창을 숨기고 더 크게 보기") { dialog.dismiss(); chrome.setFocus(true) }
             chrome.sheetRow(body, "shield", if (site == "youtube") "유튜브 광고 차단" else "광고 서버 차단",

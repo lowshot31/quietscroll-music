@@ -41,7 +41,8 @@
           "chrome.css",
           "chrome.js",
           "voryve-mark.png",
-          "voryve-icon.png"
+          "voryve-icon.png",
+          "player-design.css"
         ]
       }
     ],

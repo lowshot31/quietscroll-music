@@ -1,0 +1,2 @@
+:root{--canvas:#202020;--surface:#0D0D0F;--raised:#1C1C1E;--ink:#FFFFFF;--muted:#8E8E93;--accent:var(--ink);--on-accent:var(--canvas);--edge:rgb(128 128 128 / .18);--shine:rgb(255 255 255 / .3)}
+:root[data-theme=light]{--canvas:#FFFFFF;--surface:#F7F7F9;--raised:#F2F2F7;--ink:#000000;--muted:#6E6E73;--accent:var(--ink);--on-accent:var(--canvas);--edge:rgb(128 128 128 / .18);--shine:rgb(255 255 255 / .3)}

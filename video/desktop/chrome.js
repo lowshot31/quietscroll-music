@@ -32,8 +32,8 @@ $('seek').addEventListener('input',()=>{scrubbing=true;$('seek').style.setProper
 $('seek').addEventListener('change',()=>{api.action({type:'seek',fraction:Number($('seek').value)/1000});scrubbing=false;});
 $('seek').addEventListener('pointercancel',()=>{scrubbing=false;render()});
 api.onState(value=>{if(Object.hasOwn(value,'active'))state.message=null;state={...state,...value};if(value.destination&&value.destination!==destination)choose(value.destination);render()});
-const systemTheme=matchMedia('(prefers-color-scheme:light)');let theme='system';
-try{theme=localStorage.getItem('quietscroll-video-theme')||'system'}catch{}
+const systemTheme=matchMedia('(prefers-color-scheme:light)');let theme='dark';
+try{theme=localStorage.getItem('quietscroll-video-theme')||'dark'}catch{}
 function setTheme(value){theme=['system','dark','light'].includes(value)?value:'system';document.documentElement.dataset.theme=theme==='system'?(systemTheme.matches?'light':'dark'):theme;document.querySelectorAll('[data-theme]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.theme===theme)));api.action({type:'theme',value:theme});try{localStorage.setItem('quietscroll-video-theme',theme)}catch{}}
 systemTheme.addEventListener('change',()=>setTheme(theme));setTheme(theme);
 // The native view follows the content slot, including sidebar and compact layouts.

@@ -192,16 +192,9 @@ object InnertubeParser {
     // ---- Home feed ----------------------------------------------------------
 
     fun parseHome(response: JsonObject): List<HomeShelf> {
-        val sections = response.o("contents")
-            .o("singleColumnBrowseResultsRenderer").a("tabs")?.firstOrNull()
-            .o("tabRenderer").o("content").o("sectionListRenderer").a("contents")
-            .orEmpty()
-
-        return sections.mapNotNull { section ->
-            section.o("musicCarouselShelfRenderer")?.let(::carouselShelf)
-                ?: section.o("musicShelfRenderer")?.let(::plainShelf)
-                ?: section.o("gridRenderer")?.let(::gridShelf)
-        }
+        // Guest and signed-in clients may receive one- or two-column wrappers.
+        // Parse the returned content rather than silently treating a new wrapper as empty.
+        return parseHomeContinuation(response.o("contents") ?: response)
     }
 
     /**
@@ -276,6 +269,8 @@ object InnertubeParser {
                         ?.let(::carouselShelf)?.let(out::add)
                     (node["musicShelfRenderer"] as? JsonObject)
                         ?.let(::plainShelf)?.let(out::add)
+                    (node["gridRenderer"] as? JsonObject)
+                        ?.let(::gridShelf)?.let(out::add)
                     node.values.forEach(::walk)
                 }
                 is JsonArray -> node.forEach(::walk)

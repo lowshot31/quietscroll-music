@@ -11,6 +11,9 @@ def check():
     def text(path):
         return (ROOT / path).read_text(encoding="utf-8")
 
+    import subprocess
+    import sys
+    subprocess.run([sys.executable, str(ROOT / "tools/sync_player_design.py"), "--check"], check=True)
     manifest = json.loads(text("video/source-manifest.json"))
     for name, digest in manifest["resources"].items():
         for base in ["video/resources", "app/src/main/assets", "iosApp/QuietVideoResources"]:

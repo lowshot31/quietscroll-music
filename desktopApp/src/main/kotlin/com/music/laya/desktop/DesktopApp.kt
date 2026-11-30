@@ -2794,6 +2794,7 @@ fun LayaDesktopApp() {
         homeLoadingMore = false
         homeRecentsLoading = signedIn
         scope.launch {
+            kotlinx.coroutines.coroutineScope {
             launch {
                 DesktopSearchClient.home().fold(
                     onSuccess = { feed ->
@@ -2826,6 +2827,8 @@ fun LayaDesktopApp() {
                     }
                 }
             }
+            }
+            if (generation == homeGeneration && homeState is UiState.Loading) homeState = UiState.Success(emptyList())
         }
     }
 

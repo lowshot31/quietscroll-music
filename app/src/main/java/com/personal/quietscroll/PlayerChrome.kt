@@ -1,6 +1,8 @@
 package com.personal.quietscroll
 
 import com.music.laya.R
+import com.music.laya.design.PlayerDesign
+import com.music.laya.data.settings.ThemeMode
 
 import android.app.Activity
 import android.app.Dialog
@@ -23,17 +25,19 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     private val seekStart: () -> Unit, private val seek: (Double, Boolean) -> Unit,
     private val sheetVisibility: (Boolean) -> Unit) {
     private var light = false
-    private var customAccent: Int? = null
-    private val bg get() = if (light) 0xfffafafb.toInt() else 0xff0f0f10.toInt()
-    private val panel get() = if (light) Color.WHITE else 0xff18181a.toInt()
-    private val raised get() = if (light) 0xffeeeff1.toInt() else 0xff232326.toInt()
-    private val ink get() = if (light) 0xff202126.toInt() else 0xfff5f6f8.toInt()
-    private val muted get() = if (light) 0xff5d606a.toInt() else 0xffa8adb8.toInt()
+    private val bg get() = (if (light) PlayerDesign.LIGHT_CANVAS else PlayerDesign.DARK_CANVAS).toInt()
+    private val panel get() = (if (light) PlayerDesign.LIGHT_SURFACE else PlayerDesign.DARK_SURFACE).toInt()
+    private val raised get() = (if (light) PlayerDesign.LIGHT_RAISED else PlayerDesign.DARK_RAISED).toInt()
+    private val ink get() = (if (light) PlayerDesign.LIGHT_INK else PlayerDesign.DARK_INK).toInt()
+    private val muted get() = (if (light) PlayerDesign.LIGHT_MUTED else PlayerDesign.DARK_MUTED).toInt()
     private val separator get() = if (light) 0xffd9dade.toInt() else 0xff333336.toInt()
-    private val accent get() = customAccent ?: if (light) 0xff303136.toInt() else 0xffeeeff1.toInt()
+    private val accent get() = ink
     private fun foreground(color: Int) = if (Color.luminance(color) > .179f) Color.BLACK else Color.WHITE
     private val headerInk get() = ink
     private val serviceTabs = row()
+    private val navigation = row()
+    private val musicReturn = icon("music", "음악으로 돌아가기") { action("music") }
+    private val pageTitle = label("동영상", 22f, ink, true)
     val root = FrameLayout(activity)
     private val layout = column()
     private val header = row()
@@ -90,17 +94,24 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
             insets
         }
         header.setPadding(dp(8), 0, dp(8), 0)
-        val music = icon("music", "음악으로 돌아가기") { action("music") }
-        header.addView(music, LinearLayout.LayoutParams(dp(48), dp(48)))
+        pageTitle.setPadding(dp(8), 0, 0, 0)
+        header.addView(pageTitle, LinearLayout.LayoutParams(0, dp(48), 1f))
         serviceTabs.setPadding(dp(4), dp(4), dp(4), dp(4))
         listOf("youtube" to "YouTube", "shorts" to "Shorts", "instagram" to "Reels").forEach { (key, title) ->
-            val tab = button(title) { action(key) }.apply { textSize = 12f; setPadding(0, 0, 0, 0) }
+            val tab = button(title) { action(key) }.apply {
+                textSize = 10f; setPadding(0, dp(5), 0, dp(4)); compoundDrawablePadding = dp(3)
+                setCompoundDrawablesWithIntrinsicBounds(null, LineIcon(key, ink, dp(22)), null, null)
+            }
             tabs[key] = tab
-            serviceTabs.addView(tab, LinearLayout.LayoutParams(0, dp(48), 1f))
+            serviceTabs.addView(tab, LinearLayout.LayoutParams(0, dp(56), 1f))
         }
-        header.addView(serviceTabs, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+        navigation.gravity = Gravity.CENTER_VERTICAL
+        navigation.setPadding(dp(16), dp(4), dp(16), dp(8))
+        navigation.addView(serviceTabs, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginEnd = dp(10) })
+        musicReturn.background = chromeSurface(32f)
+        navigation.addView(musicReturn, LinearLayout.LayoutParams(dp(64), dp(64)))
         header.addView(icon("more", "앱 메뉴") { action("menu") }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        layout.addView(header, LinearLayout.LayoutParams(-1, dp(72)))
+        layout.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
         loading.progressTintList = ColorStateList.valueOf(accent)
         loading.indeterminateTintList = ColorStateList.valueOf(accent)
         loading.isIndeterminate = true
@@ -168,6 +179,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         arrangeTransport()
         dock.addView(transport, LinearLayout.LayoutParams(-1, dp(48)))
         layout.addView(dock, dockLayout(false))
+        layout.addView(navigation, LinearLayout.LayoutParams(-1, dp(80)))
         restore.visibility = View.GONE; restore.background = ripple(panel, 24f)
         focusBar.setPadding(dp(8), dp(8), dp(8), dp(8)); focusBar.background = shape(panel, 28f)
         focusBar.visibility = View.GONE
@@ -180,13 +192,14 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         loading()
     }
 
-    fun setAppearance(useLight: Boolean, color: Int?) {
+    fun setAppearance(useLight: Boolean) {
         light = useLight
-        customAccent = color
         root.setBackgroundColor(bg)
         header.setBackgroundColor(Color.TRANSPARENT)
         serviceTabs.background = chromeSurface(28f)
-        (header.getChildAt(0) as ImageButton).setImageDrawable(LineIcon("music", headerInk))
+        pageTitle.setTextColor(ink)
+        musicReturn.setImageDrawable(LineIcon("music", ink))
+        musicReturn.background = chromeSurface(32f)
         (header.getChildAt(header.childCount - 1) as ImageButton).setImageDrawable(LineIcon("more", headerInk))
         val current = tabs.entries.firstOrNull { it.value.isSelected }?.key ?: "shorts"
         tabs.values.forEach { it.tag = null }
@@ -248,7 +261,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     }
     private fun adaptOrientation(wide: Boolean) {
         landscape = wide
-        header.layoutParams = LinearLayout.LayoutParams(if (wide) minOf(root.width, dp(600)) else -1, dp(72))
+        header.layoutParams = LinearLayout.LayoutParams(if (wide) minOf(root.width, dp(600)) else -1, dp(48))
         dock.gravity = Gravity.CENTER_VERTICAL
         dock.layoutParams = dockLayout(wide)
         arrangeTransport()
@@ -261,9 +274,11 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
             val selected = name == key
             if (view.tag == selected) return@forEach
             view.tag = selected; view.isSelected = selected
-            view.setTextColor(if (selected) foreground(accent) else muted)
-            view.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
-            view.background = ripple(if (selected) accent else Color.TRANSPARENT, 24f)
+            view.setTextColor(if (selected) ink else muted)
+            view.setCompoundDrawablesWithIntrinsicBounds(null, LineIcon(name, if (selected) ink else muted, dp(22)), null, null)
+            if (selected) pageTitle.text = view.text
+            view.typeface = activity.resources.getFont(if (selected) R.font.sf_pro_display_semibold else R.font.sf_pro_display_regular)
+            view.background = ripple(if (selected) (if (light) 0x80FFFFFF.toInt() else 0x24FFFFFF) else Color.TRANSPARENT, 28f)
 
         }
     }
@@ -342,6 +357,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     fun setFocus(value: Boolean) {
         focused = value
         header.visibility = if (value) View.GONE else View.VISIBLE
+        navigation.visibility = if (value) View.GONE else View.VISIBLE
         dock.visibility = if (value) View.GONE else View.VISIBLE
         loading.visibility = View.GONE
         restore.visibility = if (value) View.VISIBLE else View.GONE
@@ -459,55 +475,11 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         item.addView(ImageView(activity).apply { setImageDrawable(LineIcon("chevron", Color.rgb(110, 110, 116))); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginStart = dp(8) })
         parent.addView(item, LinearLayout.LayoutParams(-1, -2))
     }
-    fun appearanceSheet(hex: String, change: (Boolean, String) -> Unit) {
-        showSheet("화면 설정") { body, _ ->
-            body.isFocusableInTouchMode = true
-            val modes = row().apply { background = shape(raised, 14f); setPadding(dp(4), dp(4), dp(4), dp(4)) }
-            listOf(false to "다크", true to "라이트").forEach { (value, title) ->
-                val choice = button(title) { change(value, hex) }.apply {
-                    isSelected = light == value
-                    background = ripple(if (isSelected) panel else Color.TRANSPARENT, 10f)
-                    setTextColor(if (isSelected) ink else muted)
-                }
-                modes.addView(choice, LinearLayout.LayoutParams(0, dp(44), 1f))
+    fun appearanceSheet(theme: ThemeMode, change: (ThemeMode) -> Unit) {
+        showSheet("화면 설정", "음악과 동영상에 같은 화면 설정을 적용해요.") { body, dialog ->
+            listOf(ThemeMode.SYSTEM to "시스템", ThemeMode.DARK to "다크", ThemeMode.LIGHT to "라이트").forEach { (mode, title) ->
+                sheetRow(body, "check", title, selected = theme == mode) { dialog.dismiss(); change(mode) }
             }
-            body.addView(modes)
-            body.addView(label("강조색", 14f, ink, true).apply { setPadding(dp(4), dp(24), 0, dp(4)) })
-            val swatches = row()
-            listOf("#FF8274", "#B1F5CB", "#8EBBFF", "#BB9EFB", "#FFD079").forEach { value ->
-                val sample = Color.parseColor(value)
-                val choice = FrameLayout(activity).apply {
-                    contentDescription = value; isSelected = value.equals(hex, ignoreCase = true)
-                    isFocusable = true; setOnClickListener { change(light, value) }
-                    addView(ImageView(activity).apply {
-                        background = shape(sample, 16f).apply { setStroke(dp(1), separator) }
-                        if (value.equals(hex, ignoreCase = true)) setImageDrawable(LineIcon("check", foreground(sample)))
-                        setPadding(dp(6), dp(6), dp(6), dp(6))
-                    }, FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER))
-                }
-                swatches.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f))
-            }
-            body.addView(swatches)
-            val field = row().apply { background = shape(raised, 12f); setPadding(dp(12), 0, 0, 0) }
-            val input = EditText(activity).apply {
-                setSingleLine(); setText(hex); hint = "#RRGGBB"; contentDescription = "강조색 HEX"
-                setTextColor(ink); setHintTextColor(muted); background = null
-                typeface = Typeface.MONOSPACE; textSize = 16f
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-            }
-            val apply = button("적용") {
-                val digits = input.text.toString().trim().removePrefix("#")
-                if (digits.matches(Regex("[0-9a-fA-F]{6}"))) change(light, "#" + digits.uppercase())
-                else input.error = "여섯 자리 HEX 색상을 입력하세요."
-            }
-            input.setOnEditorActionListener { _, id, _ ->
-                if (id == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) { apply.performClick(); true } else false
-            }
-            field.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
-            field.addView(apply)
-            body.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-            body.addView(button("기본색 복원") { change(light, "") })
         }
     }
     fun linkEntry(submit: (String) -> Boolean) {
@@ -533,7 +505,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     }
     private fun label(value: String, size: Float, color: Int, medium: Boolean = false) = TextView(activity).apply {
         text = value; textSize = size; setTextColor(color); includeFontPadding = false
-        typeface = Typeface.create(if (medium) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+        typeface = activity.resources.getFont(if (medium) R.font.sf_pro_display_semibold else R.font.sf_pro_display_regular)
     }
     private fun button(title: String, glyph: String? = null, click: () -> Unit) = label(title, 13f, ink, true).apply {
         gravity = Gravity.CENTER; isClickable = true; isFocusable = true; minimumHeight = dp(48)
@@ -551,18 +523,12 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         if (wide) minOf((root.width - dp(24)).coerceAtLeast(dp(280)), dp(760)) else -1, -2
     ).apply { marginStart = dp(10); marginEnd = dp(10); topMargin = dp(8); bottomMargin = dp(10) }
 
-    private fun chromeSurface(radius: Float): GradientDrawable {
-        fun mix(base: Int, tint: Int, amount: Float): Int = Color.rgb(
-            (Color.red(base) * (1 - amount) + Color.red(tint) * amount).toInt(),
-            (Color.green(base) * (1 - amount) + Color.green(tint) * amount).toInt(),
-            (Color.blue(base) * (1 - amount) + Color.blue(tint) * amount).toInt()
-        )
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(mix(raised, accent, .07f), panel)).apply {
+    private fun chromeSurface(radius: Float): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(if (light) 0xBFFFFFFF.toInt() else 0x18FFFFFF)
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1).coerceAtLeast(1), if (light) 0x16000000 else 0x28ffffff)
+            setStroke(dp(1).coerceAtLeast(1), if (light) 0x16000000 else 0x28FFFFFF)
         }
-    }
     private fun shape(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun ripple(color: Int, radius: Float) = RippleDrawable(ColorStateList.valueOf(if (light) 0x18000000 else 0x25FFFFFF), shape(color, radius), shape(Color.WHITE, radius))
     private fun column() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -608,6 +574,9 @@ private class LineIcon(private val name: String, color: Int, private val size: I
             "link" -> { c.drawArc(3f, 8f, 14f, 19f, 45f, 270f, false, paint); c.drawArc(10f, 3f, 21f, 14f, 225f, 270f, false, paint); line(8f, 16f, 16f, 8f) }
             "shield" -> { line(12f, 3f, 20f, 6f, 19f, 15f, 16f, 19f, 12f, 22f, 8f, 19f, 5f, 15f, 4f, 6f, 12f, 3f); line(8f, 12f, 11f, 15f, 16f, 9f) }
             "refresh" -> { c.drawArc(4f, 4f, 20f, 20f, 30f, 300f, false, paint); line(20f, 4f, 20f, 9f, 15f, 9f) }
+            "youtube" -> { c.drawRoundRect(2f, 5f, 22f, 19f, 5f, 5f, paint); line(10f, 9f, 16f, 12f, 10f, 15f, 10f, 9f) }
+            "shorts" -> { line(8f, 3f, 18f, 3f, 15f, 8f, 20f, 10f, 16f, 21f, 6f, 21f, 9f, 16f, 4f, 14f, 8f, 3f); line(10f, 9f, 15f, 12f, 10f, 15f) }
+            "instagram" -> { c.drawRoundRect(3f, 3f, 21f, 21f, 5f, 5f, paint); line(3f, 9f, 21f, 9f); line(8f, 3f, 12f, 9f); line(14f, 3f, 18f, 9f); line(10f, 12f, 16f, 15f, 10f, 18f, 10f, 12f) }
             "music" -> { line(9f, 18f, 9f, 5f, 20f, 3f, 20f, 16f); line(9f, 8f, 20f, 6f); c.drawOval(3f, 17f, 9f, 21f, paint); c.drawOval(14f, 15f, 20f, 19f, paint) }
             "mark" -> { c.drawRoundRect(4f, 3f, 20f, 21f, 6f, 6f, paint); line(9f, 8f, 15f, 12f, 9f, 16f); line(16f, 18f, 21f, 23f) }
         }

@@ -13,3 +13,28 @@ dialog{color:var(--ink);background:var(--surface);border:1px solid var(--shine);
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
 .brand-image{width:32px;height:36px;object-fit:contain;flex:none}
+
+/* Music player reference: floating navigation beneath the transport, neutral glass and icon/label tabs. */
+:root{font-family:"SF Pro Display",Inter,"Segoe UI",sans-serif}
+.destinations button[aria-current=page]{background:rgb(255 255 255 / .14);color:var(--ink)}
+.destinations button[aria-current=page]:after{display:none}
+.dock{background:rgb(255 255 255 / .07);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--shine),0 8px 24px var(--shadow);backdrop-filter:blur(24px) saturate(140%)}
+:root[data-theme=light] .dock{background:rgb(255 255 255 / .75)}
+@media(max-width:850px){
+ body{display:flex;flex-direction:column}
+ .workspace{order:1;flex:1;min-height:0;padding:0 8px}
+ header{display:flex;min-height:48px;height:48px;padding:0 8px;flex:none}
+ header h1{font-size:22px;letter-spacing:-.5px;margin:0}
+ header .eyebrow,header .session-hint{display:none}
+ .navigation{order:2;flex:none;height:80px;width:100%;padding:4px 16px 8px;gap:10px}
+ .navigation .destinations{order:1;height:64px;padding:4px;gap:0;border-radius:32px;background:rgb(255 255 255 / .09);backdrop-filter:blur(24px) saturate(140%)}
+ .destinations button{flex-direction:column;gap:3px;height:56px;font-size:10px;border-radius:28px}
+ .destinations button>span[data-icon]{display:grid}
+ .destinations button svg{width:22px;height:22px}
+ .music{order:2;width:64px;height:64px;border:1px solid var(--edge);border-radius:50%;background:rgb(255 255 255 / .09);flex:none}
+ .navigation .menu{display:none}
+ .dock{margin:8px 8px 4px;padding:10px 12px 12px;border-radius:28px}
+ :root[data-theme=light] .navigation .destinations,:root[data-theme=light] .music{background:rgb(255 255 255 / .75)}
+ :root[data-theme=light] .destinations button[aria-current=page]{background:rgb(255 255 255 / .5)}
+}
+@media(prefers-reduced-transparency:reduce){.dock,.navigation .destinations,.music{background:var(--surface)!important;backdrop-filter:none}}

@@ -346,6 +346,7 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
         home = UiState.Success(homeShelves.toList())
     }
     suspend fun loadHome() = coroutineScope {
+        home = UiState.Loading
         homeShelves.clear(); homeSeen.clear(); homeContinuation = null; homePaging = false
         recentsLoading = signedIn
         homePending = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
@@ -354,6 +355,7 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
                 .onSuccess { homeContinuation = it.continuation; publishHome(it.shelves) }
                 .onFailure { if (home !is UiState.Success) home = UiState.Error(friendly(it)) }
             homePending--
+            if (homePending == 0 && home is UiState.Loading) home = UiState.Success(emptyList())
         }
         if (signedIn) launch {
             YtMusicRepository.homeRecentlyPlayed().onSuccess { shelf -> shelf?.let { publishHome(listOf(it), prepend = true) } }
@@ -363,6 +365,7 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
             launch {
                 YtMusicRepository.homeSupplement(id).onSuccess { publishHome(it) }
                 homePending--
+            if (homePending == 0 && home is UiState.Loading) home = UiState.Success(emptyList())
             }
         }
     }

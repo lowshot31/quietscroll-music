@@ -199,3 +199,16 @@ private fun formatCacheSize(bytes: Long): String = when {
     bytes >= 1L shl 10 -> "${bytes / (1L shl 10)} KB"
     else -> "$bytes B"
 }
+
+// Video uses the same persisted theme as the music player.
+object IosVideoAppearance {
+    fun theme(): String = AppSettings.themeMode.value.name
+    fun setTheme(value: String) {
+        com.music.laya.data.settings.ThemeMode.entries.firstOrNull { it.name == value }?.let(AppSettings::setThemeMode)
+    }
+    fun isDark(systemDark: Boolean): Boolean = when (AppSettings.themeMode.value) {
+        com.music.laya.data.settings.ThemeMode.SYSTEM -> systemDark
+        com.music.laya.data.settings.ThemeMode.DARK -> true
+        com.music.laya.data.settings.ThemeMode.LIGHT -> false
+    }
+}
