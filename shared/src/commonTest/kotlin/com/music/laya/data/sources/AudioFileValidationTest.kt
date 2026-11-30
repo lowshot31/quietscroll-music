@@ -33,6 +33,12 @@ class AudioFileValidationTest {
         assertFails { AudioFileValidation.requireComplete(mp4, 100, codec = "flac") }
         assertEquals(AudioFileValidation.Container.MP4, AudioFileValidation.requireComplete(mp4, 100, codec = "alac"))
     }
+    @Test fun opusCanBeCarriedInOggOrWebm() {
+        val webm = byteArrayOf(0x1a, 0x45, 0xdf.toByte(), 0xa3.toByte()) + ByteArray(60)
+        assertEquals(AudioFileValidation.Container.WEBM, AudioFileValidation.requireComplete(webm, 1000, codec = "opus"))
+        assertEquals(AudioFileValidation.Container.OGG, AudioFileValidation.requireComplete("OggS".encodeToByteArray(), 1000, codec = "opus"))
+        assertFails { AudioFileValidation.requireComplete(webm, 1000, codec = "flac") }
+    }
     @Test fun invalidStreamInfoAndEmptyFilesAreRejected() {
         assertFails { AudioFileValidation.requireComplete(flac().also { it[7] = 0 }, 1000, codec = "flac") }
         assertFails { AudioFileValidation.requireComplete(flac().also { it[18] = 0; it[19] = 0; it[20] = 0 }, 1000, codec = "flac") }

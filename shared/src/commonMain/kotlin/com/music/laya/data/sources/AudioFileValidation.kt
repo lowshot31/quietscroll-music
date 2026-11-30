@@ -24,7 +24,8 @@ object AudioFileValidation {
             "wav", "wave", "x-wav" -> setOf(Container.WAV)
             "aiff", "aif", "aifc" -> setOf(Container.AIFF)
             "mp3", "mpeg" -> setOf(Container.MPEG)
-            "opus", "ogg", "vorbis" -> setOf(Container.OGG)
+            "opus", "vorbis" -> setOf(Container.OGG, Container.WEBM)
+            "ogg" -> setOf(Container.OGG)
             "webm" -> setOf(Container.WEBM)
             else -> Container.entries.toSet()
         }

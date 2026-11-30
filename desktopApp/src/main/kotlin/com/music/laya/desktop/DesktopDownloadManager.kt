@@ -52,7 +52,7 @@ object DesktopDownloadManager {
             val extension = stream.format.fileExtension().let { if (manifest && it != "flac") "m4a" else it }
             val target = directory.resolve("$safeName.$extension")
             val temporary = directory.resolve(".$safeName.$extension.part")
-            if (Files.isRegularFile(target) && runCatching { verifyFile(target, extension); true }.getOrDefault(false)) {
+            if (Files.isRegularFile(target) && runCatching { verifyFile(target, stream.format.codec); true }.getOrDefault(false)) {
                 return Result.success(saved(target))
             }
 
@@ -115,7 +115,7 @@ object DesktopDownloadManager {
                     }
                 }
             }
-            verifyFile(temporary, extension, expectedBytes)
+            verifyFile(temporary, stream.format.codec, expectedBytes)
             runCatching {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             }.getOrElse {
@@ -131,7 +131,7 @@ object DesktopDownloadManager {
         }
     }
 
-    internal fun verifyFile(file: Path, codec: String, expected: Long? = null) {
+    internal fun verifyFile(file: Path, codec: String?, expected: Long? = null) {
         val head = Files.newInputStream(file).use { it.readNBytes(AudioFileValidation.PROBE_BYTES) }
         AudioFileValidation.requireComplete(head, Files.size(file), expected, codec)
     }
