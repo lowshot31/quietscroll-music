@@ -12,6 +12,7 @@ const destinations = {youtube: 'https://m.youtube.com/', shorts: 'https://m.yout
 const owned = value => { try { return ['youtube.com','www.youtube.com','m.youtube.com','instagram.com','www.instagram.com'].includes(new URL(value).hostname); } catch { return false; } };
 const permitted = value => { try { const u = new URL(value); return u.protocol === 'https:' && (owned(value) || ['accounts.google.com','www.google.com','consent.google.com','accounts.youtube.com','www.facebook.com'].includes(u.hostname)); } catch { return false; } };
 let controlServer, parentTimer;
+let navigationGeneration=0;
 let window, media, timer, auto = false, ready = false, busy = false, closing = false, repeat = false, panelOpen = false, configuring = false;
 function send(value) { if (window && !window.isDestroyed()) window.webContents.send('video-state', value); }
 function command(value) {
@@ -77,7 +78,7 @@ app.whenReady().then(async () => {
       panelOpen=value.visible;media.setVisible(!panelOpen);void command({type:'suspend',value:panelOpen});return;
     }
     if(value.type==='close'){stop();return;}
-    if(value.type==='destination'&&Object.hasOwn(destinations,value.value)){auto=false;void command({type:'auto',value:false});send({auto:false,loading:true,destination:value.value});void remote.loadURL(destinations[value.value]).catch(()=>send({message:'연결을 확인해 주세요'}));return;}
+    if(value.type==='destination'&&Object.hasOwn(destinations,value.value)){auto=false;void command({type:'auto',value:false});ready=false;configuring=false;navigationGeneration++;send({auto:false,loading:true,destination:value.value});void remote.loadURL(destinations[value.value]).catch(()=>send({message:'연결을 확인해 주세요'}));return;}
     if(value.type==='auto'){auto=!auto;void command({type:'auto',value:auto});send({auto});return;}
     if(['playPause','next','previous'].includes(value.type))void command({type:value.type});
     if(value.type==='repeat'){repeat=!repeat;void command({type:'repeat',value:repeat});send({repeat});}
@@ -86,16 +87,18 @@ app.whenReady().then(async () => {
   });
   remote.on('will-navigate',(event,url) => { if (!permitted(url)) event.preventDefault(); });
   remote.setWindowOpenHandler(details => permitted(details.url) ? {action:'allow',overrideBrowserWindowOptions:{parent:window,width:480,height:720,autoHideMenuBar:true,webPreferences:{partition,nodeIntegration:false,contextIsolation:true,sandbox:true}}} : {action:'deny'});
-  remote.on('did-start-navigation', event => { if(event.isMainFrame&&!event.isSameDocument){ready=false;send({loading:true,auto});} });
+  remote.on('did-start-navigation', event => { if(event.isMainFrame&&!event.isSameDocument){navigationGeneration++;ready=false;send({loading:true,auto});} });
   remote.on('dom-ready',async () => {
     if (!owned(remote.getURL())) { send({message:'사이트 화면에서 로그인해 주세요',auto:false}); return; }
+    const configGeneration=navigationGeneration;
     configuring=true;
     try {
       await remote.executeJavaScript('globalThis.webkit={messageHandlers:{quietScroll:{postMessage:s=>{globalThis.__quietVideoState=s}}}};\n'+engine);
+      if(configGeneration!==navigationGeneration)return;
       ready=true;
       await command({type:'configure',auto,speed:1,adBlock:true,suspended:panelOpen});
     } catch { send({message:'페이지 준비를 기다리고 있어요',auto}); }
-    finally { configuring=false; }
+    finally { if(configGeneration===navigationGeneration)configuring=false; }
   });
   window.webContents.on('render-process-gone',(_event,details)=>qaLog('renderer-gone',details));
   await window.loadURL(pathToFileURL(app.isPackaged ? path.join(process.resourcesPath,'ui','index.html') : path.join(__dirname,'index.html')).href);
@@ -111,7 +114,8 @@ app.whenReady().then(async () => {
   timer=setInterval(async()=>{
     if(busy||closing||!ready||configuring||window.isMinimized()||!owned(remote.getURL()))return;
     busy=true;
-    try { const state=await remote.executeJavaScript('JSON.stringify(globalThis.__quietVideoState||{})');const value=JSON.parse(state);auto=!!value.auto;const u=new URL(remote.getURL());const destination=u.hostname.includes('instagram')?'reels':u.pathname.startsWith('/shorts')?'shorts':'youtube';send({...value,auto,destination,loading:false}); } catch {} finally {busy=false;}
+    const snapshotGeneration=navigationGeneration,snapshotURL=remote.getURL();
+    try { const state=await remote.executeJavaScript('JSON.stringify(globalThis.__quietVideoState||{})');const value=JSON.parse(state);if(snapshotGeneration!==navigationGeneration||snapshotURL!==remote.getURL()||!ready||configuring||value.type!=='state')return;auto=!!value.auto;const u=new URL(remote.getURL());const destination=u.hostname.includes('instagram')?'reels':u.pathname.startsWith('/shorts')?'shorts':'youtube';send({...value,auto,destination,loading:false}); } catch {} finally {busy=false;}
   },500);
   window.on('minimize',()=>{void command({type:'suspend',value:true});remote.executeJavaScript("document.querySelectorAll('video,audio').forEach(v=>v.pause())").catch(()=>{});});
   window.on('restore',()=>void command({type:'suspend',value:panelOpen}));
