@@ -19,3 +19,4 @@ workflows:
       - dist/*
       - build/ios-build.log
       - build/ios-native-tests.log
+      - build/ios-wireguard.log

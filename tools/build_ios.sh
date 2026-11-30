@@ -7,6 +7,11 @@ case "$configuration" in Release|Debug) ;; *) echo "Invalid iOS configuration" >
 mkdir -p build
 bash iosApp/scripts/test-native-customization.sh | tee build/ios-native-tests.log
 xcodebuild -version
+# -force_load inputs must exist when Xcode plans the link graph. Preparing this
+# here also catches a missing Go archive before expensive Kotlin compilation.
+SDK_NAME=iphoneos bash WireGuard/build-ios.sh | tee build/ios-wireguard.log
+test -s WireGuard/build/libytmuwg.a
+test -s WireGuard/build/libytmuwg.h
 # Xcode 27 can report a successful warning-emitting Swift compile as failed
 # with -quiet. Keep raw output in a file and print bounded progress instead.
 xcodebuild \

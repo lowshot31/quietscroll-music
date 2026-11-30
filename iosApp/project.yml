@@ -69,6 +69,9 @@ targets:
     preBuildScripts:
       - name: Build app-local WireGuard
         basedOnDependencyAnalysis: false
+        outputFiles:
+          - "$(SRCROOT)/../WireGuard/build/libytmuwg.a"
+          - "$(SRCROOT)/../WireGuard/build/libytmuwg.h"
         script: |
           cd "$SRCROOT/../WireGuard"
           export PATH="/opt/homebrew/bin:$PATH"
