@@ -1,10 +1,12 @@
-# Voryve 작업 브랜치 안내
+# Voryve RC3 개인용 미리보기
 
-다음 빌드부터 앱 이름과 아이콘을 Voryve(보리브)로 바꿉니다. 음악·동영상은 한 앱에서 열며 기존 앱 ID와 저장 데이터는 유지합니다. [아이콘과 이름](assets/brand/README.md).
+Voryve(보리브)는 음악·일반 동영상·쇼츠·릴스를 한 앱에서 엽니다. RC3는 음악 플레이어를 기준으로 영상의 하단 탐색·글꼴·색상·화면 설정을 통합하고 홈 무한 로딩을 수정했습니다. 기존 앱 ID와 저장 데이터 위치를 유지합니다. [아이콘과 이름](assets/brand/README.md).
 
 모바일 브라우저 연결은 음악 계정과 쇼츠·릴스의 웹 로그인 모두를 위한 기능입니다. iPhone은 Safari 기본 브라우저 + 동봉된 Voryve 연결 확장(iOS 18 이상), Android는 Firefox용 확장이 필요합니다. **Chrome으로 로그인한 상태를 앱으로 가져오지는 못합니다.** Firefox ZIP은 개발용 미서명본으로 일반 배포용 서명은 아직 없습니다. 실제 SideStore 설치와 사용자 계정 연결은 별도 실기기 확인이 필요합니다. [설계·검증 범위](docs/browser-login-design.md).
 
-현재 공개 RC1 다운로드는 이전 이름/아이콘의 버전입니다. 이 브랜치의 변경이 RC1에 반영됐다는 뜻은 아닙니다.
+[RC3 미리보기 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.3) · [디자인과 실제 화면](docs/player-design.md) · [로그인 유지기간](docs/session-lifetime.md)
+
+기존 RC1과 자동 업데이트 피드는 유지합니다. RC3는 릴리즈에서 직접 내려받는 개인용 미리보기입니다.
 
 ---
 
@@ -25,7 +27,7 @@ Android와 iOS는 같은 앱 안에서 모드를 바꿉니다. Windows는 같은
 
 ## 현재 상태
 
-[1.0.0 RC1 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.1)에서 Android APK, iOS IPA, Windows ZIP을 제공합니다. iOS는 Codemagic의 Xcode 27.1에서 새로 컴파일하고, 내려받은 실제 IPA의 ARM64 실행 파일·앱 ID·백그라운드 오디오·영상 자원·서명 권한과 해시를 다시 확인했습니다. 플랫폼별 검증 범위는 [검증 기록](docs/verification.md)에 적었습니다.
+[1.0.0 RC3 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.3)에서 Android APK, iOS IPA, Windows ZIP을 제공합니다. iOS는 Codemagic의 Xcode 27.1에서 새로 컴파일하고, 내려받은 실제 IPA의 ARM64 실행 파일·앱 ID·백그라운드 오디오·영상 자원·서명 권한과 해시를 다시 확인했습니다. 플랫폼별 검증 범위는 [검증 기록](docs/verification.md)에 적었습니다.
 
 - Android: APK, 기존 QuietScroll 앱 ID 유지. 업데이트 파일은 기존 로컬 서명 키로 서명합니다.
 - iOS: iOS 17 이상, SideStore 등에서 개인 서명이 필요한 IPA. Apple 계정 로그인 없이 빌드합니다.
@@ -37,9 +39,9 @@ Android와 iOS는 같은 앱 안에서 모드를 바꿉니다. Windows는 같은
 
 - Android: ARM64 APK를 내려받아 설치합니다. 기존 QuietScroll과 같은 앱 ID·로컬 서명 인증서입니다.
 - iPhone: iOS 17 이상 대상 IPA입니다. SideStore에서 개인 서명해 설치합니다. 실제 iPhone 실행 검사는 남아 있습니다.
-- Windows: ZIP 전체를 압축 해제한 폴더에서 QuietScroll.exe를 실행합니다. Java와 동영상 구성 요소를 포함합니다.
+- Windows: ZIP 전체를 압축 해제한 폴더에서 Voryve.exe를 실행합니다. Java와 동영상 구성 요소를 포함합니다.
 
-SideStore의 소스 목록에 아래 주소를 추가하면 같은 IPA를 목록에서 받을 수 있습니다.
+기존 RC1용 SideStore 소스는 아래 주소입니다. RC3 미리보기는 이 목록에 자동 반영하지 않으므로 릴리즈의 IPA를 직접 설치하세요.
 
 https://raw.githubusercontent.com/lowshot31/quietscroll-music/main/sidestore/source.json
 
