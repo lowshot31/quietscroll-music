@@ -15,13 +15,25 @@ Android와 iOS는 같은 앱 안에서 모드를 바꿉니다. Windows는 같은
 
 ## 현재 상태
 
-[1.0.0 RC1 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.1)에서 검증한 Android APK와 Windows ZIP을 제공합니다. iOS 통합 IPA는 Codemagic 빌드·패키지 검증 후 같은 릴리즈에 추가합니다. 플랫폼별 검증 범위는 [검증 기록](docs/verification.md)에 적었습니다.
+[1.0.0 RC1 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.1)에서 Android APK, iOS IPA, Windows ZIP을 제공합니다. iOS는 Codemagic의 Xcode 27.1에서 새로 컴파일하고, 내려받은 실제 IPA의 ARM64 실행 파일·앱 ID·백그라운드 오디오·영상 자원·서명 권한과 해시를 다시 확인했습니다. 플랫폼별 검증 범위는 [검증 기록](docs/verification.md)에 적었습니다.
 
 - Android: APK, 기존 QuietScroll 앱 ID 유지. 업데이트 파일은 기존 로컬 서명 키로 서명합니다.
 - iOS: iOS 17 이상, SideStore 등에서 개인 서명이 필요한 IPA. Apple 계정 로그인 없이 빌드합니다.
 - Windows: Java와 동영상 구성 요소를 포함한 휴대용 ZIP. 별도 Java 설치가 필요하지 않습니다.
 
 기존 0.x Music의 로컬 보관함·감상 기록을 새 네이티브 보관함으로 자동 이전하는 기능은 이번 RC에 포함하지 않았습니다. 같은 앱 ID로 설치되더라도 보관함 저장 방식이 같다는 뜻은 아닙니다. 기존 안정판 안내는 [다운로드 저장소](https://github.com/lowshot31/quietscroll-downloads)에 남아 있습니다.
+
+## 설치
+
+- Android: ARM64 APK를 내려받아 설치합니다. 기존 QuietScroll과 같은 앱 ID·로컬 서명 인증서입니다.
+- iPhone: iOS 17 이상 대상 IPA입니다. SideStore에서 개인 서명해 설치합니다. 실제 iPhone 실행 검사는 남아 있습니다.
+- Windows: ZIP 전체를 압축 해제한 폴더에서 QuietScroll.exe를 실행합니다. Java와 동영상 구성 요소를 포함합니다.
+
+SideStore의 소스 목록에 아래 주소를 추가하면 같은 IPA를 목록에서 받을 수 있습니다.
+
+https://raw.githubusercontent.com/lowshot31/quietscroll-music/main/sidestore/source.json
+
+SideStore의 개인 서명·갱신 조건은 그대로 적용됩니다. CI는 Apple 계정 인증 정보 없이 빌드합니다. 플랫폼별 실제 빌드 커밋과 원본 소스 압축 주소는 릴리즈의 BUILD-SOURCES.json에 기록했습니다.
 
 ## 음질과 개인정보
 

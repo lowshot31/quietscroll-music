@@ -1,6 +1,6 @@
 # 1.0.0 RC 검증 기록
 
-Android/Windows 런타임 소스 기준은 ffe8d1b4이다. iOS는 메인 큐 재개 보강 7d48e6d9를 포함한 소스 e2c6cc9d를 Codemagic의 기존 무료 M2 앱에서 빌드 중이다. 무료 머신 대기가 길어 같은 수정본을 공개 저장소의 표준 GitHub Mac에서도 예비 빌드한다. 배포 도구와 문서의 후속 변경은 음악/영상 런타임을 바꾸지 않는다. 검사한 Android·Windows RC는 공개했고, iOS IPA는 컴파일과 패키지 확인이 끝나면 같은 릴리즈에 추가한다.
+Android/Windows 런타임 소스는 ffe8d1b4이다. iOS는 재개 동작·릴리즈 링크 메모리·생성 라이브러리 의존성을 보강한 3fb6c807을 Codemagic의 무료 M2·Xcode 27.1에서 새로 컴파일했다. 세 플랫폼의 실제 빌드 파일을 공개 RC에 게시했다. 플랫폼별 정확한 소스와 해시는 릴리즈의 BUILD-SOURCES.json과 SHA256SUMS.txt를 따른다.
 
 ## 실행한 검사
 
@@ -17,7 +17,11 @@ Android/Windows 런타임 소스 기준은 ffe8d1b4이다. iOS는 메인 큐 재
 
 ## iOS 릴리즈 빌드 보강
 
-Xcode 27.1의 -quiet 실행에서는 경고를 낸 Swift 작업이 종료 코드 0인데도 실패로 보고됐다. 해당 옵션을 제거한 실행에서는 위젯이 컴파일되고 Kotlin 릴리즈 링크까지 진행했다. 이후 4 GB 컴파일 힙에서 DevirtualizationAnalysis가 Java heap space로 실패했다. Kotlin 2.4.21이 지원하는 실험적 릴리즈 의존성 캐시와 5 GB 컴파일 힙, 최대 작업자 2개를 적용해 확인 중이다. Debug 구성으로 바꾸지 않았다. 이 설정의 실기기 성능·배터리 효과는 측정하지 않았다.
+Xcode 27.1의 -quiet 실행에서는 경고를 낸 Swift 작업이 종료 코드 0인데도 실패로 보고됐다. 해당 옵션을 제거한 실행에서는 위젯이 컴파일되고 Kotlin 릴리즈 링크까지 진행했다. 이후 4 GB 컴파일 힙에서 DevirtualizationAnalysis가 Java heap space로 실패했다. Kotlin 2.4.21이 지원하는 실험적 릴리즈 의존성 캐시와 5 GB 컴파일 힙, 최대 작업자 2개를 적용한 뒤 Kotlin 릴리즈 링크와 Swift 앱 컴파일이 통과했다. Debug 구성으로 바꾸지 않았다. 이 설정의 실기기 성능·배터리 효과는 측정하지 않았다.
+
+생성되는 WireGuard 정적 라이브러리의 출력 의존성을 XcodeGen에 선언하고, Xcode가 빌드를 계획하기 전에 라이브러리·헤더를 먼저 만들고 확인한다. 이후 앱 링크·ad-hoc 서명·IPA 생성·자원 검증이 통과했다.
+
+최종 iOS 파일은 88,980,627바이트, SHA-256은 43ff092e3072b5dc34701c68fb0a800d931a2f5133c6a9218c446aea5adfbfe8이다. 내려받은 IPA에서도 앱·위젯의 실제 서명 entitlement와 SideStore 소스 권한 목록이 일치했다. 앱 ID com.personal.quietscroll, 버전 1.0.0/21, 최소 iOS 17.0, ARM64 실행 파일과 audio 백그라운드 모드를 확인했다. 개인 계정 provisioning profile은 들어 있지 않다.
 
 ## 아직 구분해야 하는 항목
 
