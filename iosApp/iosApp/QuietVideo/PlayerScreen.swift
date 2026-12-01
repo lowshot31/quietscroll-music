@@ -17,6 +17,7 @@ private struct Palette {
     var muted: Color { Self.rgb(light ? VideoDesign.lightMuted : VideoDesign.darkMuted) }
     var separator: Color { (light ? Color.black : Color.white).opacity(VideoDesign.edgeOpacity) }
     var accent: Color { ink }
+    var glassSecondary: Color { ink.opacity(0.86) }
     var header: Color { canvas }
     var headerInk: Color { ink }
     var headerSecondary: Color { muted }
@@ -24,17 +25,25 @@ private struct Palette {
 
 }
 
+private struct VideoFooterHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
 private struct BrowserView: UIViewRepresentable {
     let webView: WKWebView
+    var bottomExtension: CGFloat = 0
     var keyboardChanged: ((Bool) -> Void)? = nil
     var interacted: (() -> Void)? = nil
     func makeUIView(context: Context) -> WebSurface {
         let view = WebSurface(webView: webView)
+        view.bottomExtension = bottomExtension
         view.keyboardChanged = keyboardChanged
         view.interacted = interacted
         return view
     }
     func updateUIView(_ view: WebSurface, context: Context) {
+        view.bottomExtension = bottomExtension
         view.keyboardChanged = keyboardChanged
         view.interacted = interacted
     }
@@ -171,6 +180,7 @@ private struct PlayerPane: View {
     @State private var editingSeek = false
     @State private var link = ""
     @State private var invalidLink = false
+    @State private var footerHeight: CGFloat = 0
     @State private var miniVisible = false
     @State private var focusEpoch = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -185,6 +195,7 @@ private struct PlayerPane: View {
                         HStack {
                             Text(session.destination.title).font(.system(size: 22, weight: .bold))
                             Spacer()
+                            icon("slider.horizontal.3", "재생 설정", id: "player.settings") { panel = .playback }
                             icon("ellipsis", "앱 메뉴", id: "app.menu") { panel = .menu }
                         }.padding(.horizontal, 16).frame(height: VideoDesign.headerHeight)
                     }
@@ -195,15 +206,22 @@ private struct PlayerPane: View {
                             Button("취소") { session.cancelAuthentication() }.font(.system(size: 13, weight: .semibold))
                         }.padding(.horizontal, 20).padding(.vertical, 8)
                     }
-                    BrowserView(webView: session.webView, keyboardChanged: { keyboardVisible = $0 }, interacted: { revealMini() }).id(session.site)
+                    BrowserView(webView: session.webView, bottomExtension: !focused && !keyboardVisible ? footerHeight : 0, keyboardChanged: { keyboardVisible = $0 }, interacted: { revealMini() }).id(session.site)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .overlay(alignment: .top) {
                             if session.loading { ProgressView().progressViewStyle(.linear).tint(palette.accent).frame(height: 2).accessibilityLabel("페이지 불러오는 중") }
                         }
-                    if !focused && !keyboardVisible {
-                        dock(wide: wide)
-                        header(wide: wide)
-                    }
+                        .overlay(alignment: .bottom) {
+                            if !focused && !keyboardVisible {
+                                VStack(spacing: 0) {
+                                    dock(wide: wide)
+                                    header(wide: wide)
+                                }.background(GeometryReader { proxy in
+                                    Color.clear.preference(key: VideoFooterHeight.self, value: proxy.size.height)
+                                })
+                            }
+                        }
+                        .onPreferenceChange(VideoFooterHeight.self) { footerHeight = $0 }
                 }
                 if focused {
                     icon("arrow.down.right.and.arrow.up.left", "몰입 모드 끝내기", id: "focus.restore") { setFocus(false) }
@@ -281,10 +299,10 @@ private struct PlayerPane: View {
                     Button { session.cancelSeek(); editingSeek = false; choose(destination) } label: {
                         VStack(spacing: 3) {
                             Image(systemName: destination == .youtube ? "play.rectangle" : destination == .shorts ? "play.square.stack" : "film")
-                                .font(.system(size: 21, weight: selected ? .semibold : .regular))
-                            Text(destination.title).font(.system(size: 10, weight: selected ? .semibold : .medium))
+                                .font(.system(size: VideoDesign.navIconSize, weight: selected ? .semibold : .regular))
+                            Text(destination.title).font(.system(size: 12, weight: selected ? .semibold : .medium))
                         }.frame(maxWidth: .infinity, minHeight: 56)
-                            .foregroundStyle(selected ? palette.ink : palette.muted)
+                            .foregroundStyle(selected ? palette.ink : palette.glassSecondary)
                             .background {
                                 if selected { Capsule().fill(Color.white.opacity(light ? 0.5 : VideoDesign.selectedOpacity)) }
                             }
@@ -301,17 +319,23 @@ private struct PlayerPane: View {
 
     private func dock(wide: Bool) -> some View {
         VStack(spacing: 0) {
-            if !wide {
-                Text(statusLine).font(.system(size: 12)).foregroundStyle(palette.muted).lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading).accessibilityIdentifier("player.status")
-            }
             if session.isPlaybackPage {
-                if !wide { timeline }
+                if !wide {
+                    timeline.overlay(alignment: .topLeading) {
+                        Text(statusLine).font(.system(size: 12)).foregroundStyle(palette.glassSecondary).lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: VideoDesign.statusLineHeight, alignment: .leading)
+                            .accessibilityIdentifier("player.status").allowsHitTesting(false)
+                    }
+                }
                 transport(wide: wide)
+            } else {
+                Text(statusLine).font(.system(size: 12)).foregroundStyle(palette.glassSecondary)
+                    .frame(maxWidth: .infinity, minHeight: VideoDesign.statusLineHeight, alignment: .leading)
+                    .accessibilityIdentifier("player.status")
             }
-        }.padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 12)
+        }.padding(.horizontal, 12).padding(.vertical, 4)
             .frame(maxWidth: wide ? 760 : .infinity).frame(maxWidth: .infinity)
-            .modifier(VideoGlass(tint: palette.accent, radius: 30)).padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
+            .modifier(VideoGlass(tint: palette.accent, radius: 28)).padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
     }
 
     private var timeline: some View {
@@ -328,18 +352,18 @@ private struct PlayerPane: View {
                 .accessibilityLabel("영상 재생 위치").accessibilityIdentifier("player.seek")
                 .accessibilityValue("\(clock(session.status.currentTime)), 전체 \(clock(session.status.duration))")
             Text(session.status.duration > 0 ? clock(session.status.duration) : "--:--").frame(width: 38, alignment: .trailing)
-        }.font(.system(size: 11)).monospacedDigit().foregroundStyle(palette.muted).frame(height: 48)
+        }.font(.system(size: 11)).monospacedDigit().foregroundStyle(palette.glassSecondary).frame(height: 32).padding(.top, 12)
     }
 
     private func transport(compact: Bool = false, wide: Bool = false) -> some View {
         let showNext = session.destination != .youtube
-        let sideWidth: CGFloat? = wide ? nil : (showNext && !compact ? 96 : 48)
+        let sideWidth: CGFloat? = wide ? nil : 44
         return HStack(spacing: 4) {
             HStack(spacing: 0) {
                 if wide { timeline }
                 icon(session.status.paused ? "play.fill" : "pause.fill", session.status.paused ? "재생" : "일시정지", id: "player.play") {
                     revealMini(); session.command(["type": "playPause"])
-                }.foregroundStyle(palette.ink).background(palette.raised, in: Circle()).disabled(!session.status.active).opacity(session.status.active ? 1 : 0.35)
+                }.foregroundStyle(palette.ink).disabled(!session.status.active).opacity(session.status.active ? 1 : 0.35)
             }.frame(width: sideWidth, alignment: .leading).frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
 
             Button { revealMini(); session.toggleAuto() } label: {
@@ -353,9 +377,9 @@ private struct PlayerPane: View {
                         }.accessibilityHidden(true)
                     }
                     primaryWords
-                }.padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 48)
+                }.padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 44)
                     .foregroundStyle(session.status.auto ? palette.onAccent : palette.ink)
-                    .background(session.status.auto ? palette.accent : palette.raised, in: RoundedRectangle(cornerRadius: 24))
+                    .background(session.status.auto ? palette.accent : palette.ink.opacity(0.09), in: RoundedRectangle(cornerRadius: 24))
             }.buttonStyle(.plain).disabled(!session.status.canAuto && !session.status.auto)
                 .opacity(session.status.canAuto || session.status.auto ? 1 : 0.4).accessibilityIdentifier("player.primary")
                 .accessibilityLabel("자동 스크롤").accessibilityValue(primarySubtitle)
@@ -363,15 +387,14 @@ private struct PlayerPane: View {
 
             HStack(spacing: 0) {
                 if showNext { icon("forward.end", "다음 영상", id: "player.next") { revealMini(); session.next() }.disabled(!session.status.canAuto || session.status.blocked) }
-                if !compact { icon("slider.horizontal.3", "재생 설정", id: "player.settings") { panel = .playback } }
             }.frame(width: sideWidth, alignment: .trailing).frame(maxWidth: wide ? .infinity : nil, alignment: .trailing)
-        }.frame(height: 48)
+        }.frame(height: 44)
     }
 
     private var primaryWords: some View {
         VStack(spacing: 2) {
             Text("자동 스크롤").font(.system(size: 13, weight: .semibold))
-            Text(primarySubtitle).font(.system(size: 11)).foregroundStyle(session.status.auto ? palette.onAccent : palette.muted)
+            Text(primarySubtitle).font(.system(size: 11)).foregroundStyle(session.status.auto ? palette.onAccent : palette.glassSecondary)
         }.lineLimit(1).minimumScaleFactor(0.8)
     }
 
@@ -520,7 +543,7 @@ private struct PlayerPane: View {
                 Text(title).font(.system(size: 15)).foregroundStyle(palette.ink).layoutPriority(1)
                 Spacer(minLength: 4)
                 if selected { Circle().fill(palette.ink).frame(width: 5, height: 5).accessibilityHidden(true) }
-                Text(value).font(.system(size: 13)).foregroundStyle(selected ? palette.ink : palette.muted).multilineTextAlignment(.trailing)
+                Text(value).font(.system(size: 13)).foregroundStyle(selected ? palette.ink : palette.glassSecondary).multilineTextAlignment(.trailing)
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.muted.opacity(0.6))
             }.padding(.horizontal, 16).frame(minHeight: 52).padding(.vertical, 2).contentShape(Rectangle())
                 .overlay(alignment: .bottom) { if !last { Rectangle().fill(palette.separator).frame(height: 0.5).padding(.leading, 16) } }
@@ -534,13 +557,13 @@ private struct PlayerPane: View {
                     Text(title).font(.system(size: 15, weight: .medium))
                     if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(palette.muted) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: selected ? "checkmark" : "chevron.right").font(.system(size: 16)).foregroundStyle(selected ? palette.ink : palette.muted)
+                Image(systemName: selected ? "checkmark" : "chevron.right").font(.system(size: 16)).foregroundStyle(selected ? palette.ink : palette.glassSecondary)
             }.padding(.horizontal, 12).padding(.vertical, 12).frame(minHeight: 60)
                 .background(selected ? palette.raised : .clear, in: RoundedRectangle(cornerRadius: 10)).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.4).accessibilityIdentifier(id).accessibilityElement(children: .combine)
     }
     private func icon(_ symbol: String, _ label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 19, weight: .medium)).frame(width: 48, height: 48).contentShape(Rectangle()) }
+        Button(action: action) { Image(systemName: symbol).font(.system(size: VideoDesign.navIconSize, weight: .medium)).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(.plain).accessibilityLabel(label).accessibilityIdentifier(id)
     }
     private func clock(_ seconds: Double) -> String {

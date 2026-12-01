@@ -38,3 +38,21 @@ dialog{color:var(--ink);background:var(--surface);border:1px solid var(--shine);
  :root[data-theme=light] .destinations button[aria-current=page]{background:rgb(255 255 255 / .5)}
 }
 @media(prefers-reduced-transparency:reduce){.dock,.navigation .destinations,.music{background:var(--surface)!important;backdrop-filter:none}}
+
+/* Shared compact transport: seek + 44px actions, and 25px navigation glyphs. */
+.header-controls{display:flex;gap:4px;margin-left:auto}
+.transport{gap:4px;height:44px}
+.transport .side-actions{flex:0 0 44px}
+.transport .icon-button{width:44px;height:44px}
+.transport .play{background:transparent}
+.auto{height:44px;flex:1;min-width:0;max-width:280px;background:rgb(255 255 255 / .09)}
+.dock{padding:4px 12px;border-radius:28px}
+.status-row{min-height:16px}
+.dock input[type=range]{height:28px}
+@media(max-width:850px){
+ .auto{max-width:none}
+ .destinations button{font-size:12px}
+ .destinations button svg,.music svg{width:var(--nav-icon-size);height:var(--nav-icon-size)}
+ .music{justify-content:center;padding:0}
+ .dock{padding:4px 12px}
+}

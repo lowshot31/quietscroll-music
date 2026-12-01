@@ -439,6 +439,15 @@ final class WebSurface: UIView {
     private var activityCount = 0
     private var lastActivity: TimeInterval = 0
     #endif
+    private var webBottom: NSLayoutConstraint?
+    var bottomExtension: CGFloat = 0 {
+        didSet {
+            if bottomExtension != oldValue {
+                webBottom?.constant = -max(0, bottomExtension)
+                setNeedsLayout()
+            }
+        }
+    }
     private let dismissButton = UIButton(type: .system)
     private var keyboardObservers: [NSObjectProtocol] = []
 
@@ -454,12 +463,35 @@ final class WebSurface: UIView {
         activity.isEnabled = false
         activity.observed = { [weak self] in self?.pageTouched() }
         addGestureRecognizer(activity)
-        addSubview(webView)
+        // Extend the actual page behind the glass while keeping the WebView's
+        // readable viewport above the controls. No snapshot or second WebView.
+        let webContainer: UIView
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            let extensionView = UIBackgroundExtensionView()
+            extensionView.automaticallyPlacesContentView = false
+            extensionView.contentView = webView
+            extensionView.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(extensionView)
+            NSLayoutConstraint.activate([
+                extensionView.leadingAnchor.constraint(equalTo: leadingAnchor),
+                extensionView.trailingAnchor.constraint(equalTo: trailingAnchor),
+                extensionView.topAnchor.constraint(equalTo: topAnchor),
+                extensionView.bottomAnchor.constraint(equalTo: bottomAnchor)
+            ])
+            webContainer = extensionView
+        } else {
+            addSubview(webView); webContainer = self
+        }
+        #else
+        addSubview(webView); webContainer = self
+        #endif
+        let bottom = webView.bottomAnchor.constraint(equalTo: webContainer.bottomAnchor)
+        webBottom = bottom
         NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            webView.topAnchor.constraint(equalTo: topAnchor),
-            webView.bottomAnchor.constraint(equalTo: bottomAnchor)
+            webView.leadingAnchor.constraint(equalTo: webContainer.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: webContainer.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: webContainer.topAnchor), bottom
         ])
         var configuration = UIButton.Configuration.filled()
         configuration.title = "키보드 닫기"

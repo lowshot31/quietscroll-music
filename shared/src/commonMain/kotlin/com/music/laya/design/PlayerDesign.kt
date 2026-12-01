@@ -22,4 +22,7 @@ object PlayerDesign {
     const val PAGE_GUTTER: Int = 16
     const val PLAYER_RADIUS: Int = 28
     const val HEADER_HEIGHT: Int = 48
+    const val NAV_ICON_SIZE: Int = 25
+    const val STATUS_LINE_HEIGHT: Int = 18
+    const val COMPACT_DOCK_HEIGHT: Int = 96
 }

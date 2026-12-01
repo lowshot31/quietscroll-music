@@ -26,7 +26,10 @@
     "compactControlSize": 44,
     "pageGutter": 16,
     "playerRadius": 28,
-    "headerHeight": 48
+    "headerHeight": 48,
+    "navIconSize": 25,
+    "statusLineHeight": 18,
+    "compactDockHeight": 96
   },
   "desktopDark": {
     "canvas": "202020",

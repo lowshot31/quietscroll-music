@@ -22,4 +22,7 @@ enum VideoDesign {
     static let pageGutter: CGFloat = 16
     static let playerRadius: CGFloat = 28
     static let headerHeight: CGFloat = 48
+    static let navIconSize: CGFloat = 25
+    static let statusLineHeight: CGFloat = 18
+    static let compactDockHeight: CGFloat = 96
 }

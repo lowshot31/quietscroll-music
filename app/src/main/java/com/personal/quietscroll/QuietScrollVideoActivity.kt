@@ -24,7 +24,7 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 
 /** Native controls with the same playback engine as iOS. No JavascriptInterface. */
-class QuietScrollVideoActivity : Activity() {
+class QuietScrollVideoActivity : androidx.activity.ComponentActivity() {
     private data class Session(var auto: Boolean = false, var speed: Double = 1.0,
         @Volatile var adBlock: Boolean = true, var deadline: Double? = null,
         var delayMs: Int = 0, var clipLimit: Int = 0, var completedClips: Int = 0,

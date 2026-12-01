@@ -24,6 +24,7 @@ def outputs():
             kind = "Float" if group == "glass" else "Int"
             kotlin.append(f"    const val {snake(key)}: {kind} = {value}" + ("f" if group == "glass" else ""))
             swift.append(f"    static let {key}: " + ("Double" if group == "glass" else "CGFloat") + f" = {value}")
+    css.append(":root{" + ";".join("--" + "".join("-" + c.lower() if c.isupper() else c for c in key) + ":" + str(value) + "px" for key, value in D["metrics"].items()) + "}")
     kotlin += ["}", ""]
     swift += ["}", ""]
     return {

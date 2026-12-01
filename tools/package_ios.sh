@@ -19,7 +19,7 @@ codesign --verify --deep --strict "$APP"
 stage="$(mktemp -d "$(pwd)/build/ipa.XXXXXX")"
 mkdir -p "$stage/Payload" dist
 cp -R "$APP" "$stage/Payload/"
-output="$(pwd)/dist/Voryve-1.0.0-rc.3-iOS.ipa"
+output="$(pwd)/dist/Voryve-1.0.0-rc.4-iOS.ipa"
 rm -f "$output"
 (cd "$stage" && zip -qry "$output" Payload)
 python3 tools/verify_distribution.py ios "$output"

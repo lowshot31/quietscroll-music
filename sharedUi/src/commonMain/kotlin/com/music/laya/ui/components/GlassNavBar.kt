@@ -9,6 +9,7 @@
 
 package com.music.laya.ui.components
 
+import com.music.laya.design.PlayerDesign
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -243,7 +244,7 @@ fun GlassNavBar(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
                             tint = tint,
-                            modifier = Modifier.size(25.dp),
+                            modifier = Modifier.size(PlayerDesign.NAV_ICON_SIZE.dp),
                         )
                     },
                     onClick = onClick,
@@ -256,7 +257,7 @@ fun GlassNavBar(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
                             tint = tint,
-                            modifier = Modifier.size(25.dp),
+                            modifier = Modifier.size(PlayerDesign.NAV_ICON_SIZE.dp),
                         )
                     },
                     title = {
@@ -315,7 +316,7 @@ fun GlassTabRail(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(tab.icon, contentDescription = tab.label, tint = tint,
-                    modifier = Modifier.size(25.dp))
+                    modifier = Modifier.size(PlayerDesign.NAV_ICON_SIZE.dp))
             }
         }
     }

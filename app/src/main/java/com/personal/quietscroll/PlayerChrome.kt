@@ -24,7 +24,10 @@ import org.json.JSONObject
 class PlayerChrome(private val activity: Activity, private val action: (String) -> Unit,
     private val seekStart: () -> Unit, private val seek: (Double, Boolean) -> Unit,
     private val sheetVisibility: (Boolean) -> Unit) {
-    private var light = false
+    private val lightState = androidx.compose.runtime.mutableStateOf(false)
+    private var light: Boolean
+        get() = lightState.value
+        set(value) { lightState.value = value }
     private val bg get() = (if (light) PlayerDesign.LIGHT_CANVAS else PlayerDesign.DARK_CANVAS).toInt()
     private val panel get() = (if (light) PlayerDesign.LIGHT_SURFACE else PlayerDesign.DARK_SURFACE).toInt()
     private val raised get() = (if (light) PlayerDesign.LIGHT_RAISED else PlayerDesign.DARK_RAISED).toInt()
@@ -34,6 +37,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     private val accent get() = ink
     private fun foreground(color: Int) = if (Color.luminance(color) > .179f) Color.BLACK else Color.WHITE
     private val headerInk get() = ink
+    private val glassSecondary get() = if (light) 0xC0000000.toInt() else 0xDCFFFFFF.toInt()
     private val serviceTabs = row()
     private val navigation = row()
     private val musicReturn = icon("music", "음악으로 돌아가기") { action("music") }
@@ -41,9 +45,12 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     val root = FrameLayout(activity)
     private val layout = column()
     private val header = row()
-    private val viewport = FrameLayout(activity)
+    private val viewport = VideoBackdropViewport(activity)
+    private val glassViews = mutableListOf<androidx.compose.ui.platform.ComposeView>()
+    private lateinit var dockContainer: FrameLayout
     private val dock = column()
     private val timeline = row()
+    private val timelinePanel = FrameLayout(activity)
     private val transport = row()
     private val leadingActions = row()
     private val trailingActions = row().apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
@@ -60,8 +67,9 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     private val options = icon("sliders", "재생 설정") { action("playback") }
     private val restore = icon("collapse", "몰입 모드 끝내기") { setFocus(false) }
     private val focusBar = column()
+    private lateinit var focusContainer: FrameLayout
     private val focusHandler = Handler(Looper.getMainLooper())
-    private val hideFocus = Runnable { focusBar.visibility = View.GONE }
+    private val hideFocus = Runnable { focusContainer.visibility = View.GONE }
     private var lastInteraction = 0
     private val tabs = mutableMapOf<String, TextView>()
     private val loading = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal)
@@ -74,12 +82,21 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     private var length = 0.0
     private var lastPlay: String? = null
     private var lastPrimary: String? = null
+    private var lastGlassClip = ""
+    private var lastGlassTime = Double.NaN
     private var sheet: Dialog? = null
     private var fullscreen: View? = null
 
     init {
         root.setBackgroundColor(bg)
         layout.gravity = Gravity.CENTER_HORIZONTAL
+        viewport.ambientHost = root
+        val ambient = object : View(activity) {
+            override fun onDraw(canvas: Canvas) { viewport.drawAmbient(canvas) }
+        }
+        if (Build.VERSION.SDK_INT >= 31) ambient.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(16).toFloat(), dp(16).toFloat(), android.graphics.Shader.TileMode.CLAMP))
+        viewport.onRecorded = { ambient.invalidate() }
+        root.addView(ambient, FrameLayout.LayoutParams(-1, -1))
         root.addView(layout, FrameLayout.LayoutParams(-1, -1))
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             val wide = activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -95,21 +112,24 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         }
         header.setPadding(dp(8), 0, dp(8), 0)
         pageTitle.setPadding(dp(8), 0, 0, 0)
-        header.addView(pageTitle, LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(pageTitle, LinearLayout.LayoutParams(0, dp(44), 1f))
         serviceTabs.setPadding(dp(4), dp(4), dp(4), dp(4))
         listOf("youtube" to "YouTube", "shorts" to "Shorts", "instagram" to "Reels").forEach { (key, title) ->
             val tab = button(title) { action(key) }.apply {
-                textSize = 10f; setPadding(0, dp(5), 0, dp(4)); compoundDrawablePadding = dp(3)
-                setCompoundDrawablesWithIntrinsicBounds(null, LineIcon(key, ink, dp(22)), null, null)
+                textSize = 12f; setPadding(0, dp(5), 0, dp(4)); compoundDrawablePadding = dp(3)
+                setCompoundDrawablesWithIntrinsicBounds(null, LineIcon(key, ink, dp(PlayerDesign.NAV_ICON_SIZE)), null, null)
             }
             tabs[key] = tab
             serviceTabs.addView(tab, LinearLayout.LayoutParams(0, dp(56), 1f))
         }
         navigation.gravity = Gravity.CENTER_VERTICAL
         navigation.setPadding(dp(16), dp(4), dp(16), dp(8))
-        navigation.addView(serviceTabs, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginEnd = dp(10) })
-        musicReturn.background = chromeSurface(32f)
-        navigation.addView(musicReturn, LinearLayout.LayoutParams(dp(64), dp(64)))
+        navigation.addView(glassShell(serviceTabs, 32f), LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginEnd = dp(10) })
+        musicReturn.background = ripple(Color.TRANSPARENT, 32f)
+        musicReturn.scaleType = ImageView.ScaleType.CENTER
+        musicReturn.setImageDrawable(LineIcon("music", ink, dp(PlayerDesign.NAV_ICON_SIZE)))
+        navigation.addView(glassShell(musicReturn, 32f), LinearLayout.LayoutParams(dp(64), dp(64)))
+        header.addView(options, LinearLayout.LayoutParams(dp(48), dp(48)))
         header.addView(icon("more", "앱 메뉴") { action("menu") }, LinearLayout.LayoutParams(dp(48), dp(48)))
         layout.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
         loading.progressTintList = ColorStateList.valueOf(accent)
@@ -117,14 +137,16 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         loading.isIndeterminate = true
         layout.addView(loading, LinearLayout.LayoutParams(-1, dp(2)))
         layout.addView(viewport, LinearLayout.LayoutParams(-1, 0, 1f))
-        dock.setPadding(dp(16), dp(10), dp(16), dp(12))
-        dock.background = chromeSurface(30f)
-        dock.elevation = dp(5).toFloat()
+        dock.setPadding(dp(12), dp(4), dp(12), dp(4))
+        dock.background = null
+        dock.elevation = 0f
         dock.outlineProvider = ViewOutlineProvider.BACKGROUND
         status.setPadding(dp(2), 0, dp(2), 0); status.setSingleLine(true)
-        status.ellipsize = TextUtils.TruncateAt.END; status.minHeight = dp(20)
-        dock.addView(status, LinearLayout.LayoutParams(-1, -2))
+        status.ellipsize = TextUtils.TruncateAt.END; status.minHeight = dp(PlayerDesign.STATUS_LINE_HEIGHT)
+
         elapsed.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        elapsed.setPadding(0, dp(12), 0, 0)
+        duration.setPadding(0, dp(12), 0, 0)
         duration.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         elapsed.fontFeatureSettings = "tnum"; duration.fontFeatureSettings = "tnum"
         timeline.addView(elapsed, LinearLayout.LayoutParams(dp(42), -1))
@@ -133,7 +155,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
             progressTintList = ColorStateList.valueOf(accent)
             progressBackgroundTintList = ColorStateList.valueOf(Color.rgb(60, 65, 74))
             thumb = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent); setSize(dp(10), dp(10)) }
-            setPadding(dp(8), 0, dp(8), 0); splitTrack = false
+            setPadding(dp(8), dp(12), dp(8), 0); splitTrack = false
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onStartTrackingTouch(bar: SeekBar) { scrubbing = true; seekStart() }
                 override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
@@ -144,10 +166,12 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
                 override fun onStopTrackingTouch(bar: SeekBar) { scrubbing = false; seek(bar.progress / 1000.0, true) }
             })
         }
-        timeline.addView(progress, LinearLayout.LayoutParams(0, dp(48), 1f))
+        timeline.addView(progress, LinearLayout.LayoutParams(0, dp(44), 1f))
         timeline.addView(duration, LinearLayout.LayoutParams(dp(42), -1))
-        dock.addView(timeline, LinearLayout.LayoutParams(-1, dp(48)))
-        play.background = ripple(raised, 24f); play.imageTintList = ColorStateList.valueOf(ink)
+        timelinePanel.addView(timeline, FrameLayout.LayoutParams(-1, dp(44)))
+        timelinePanel.addView(status, FrameLayout.LayoutParams(-1, dp(PlayerDesign.STATUS_LINE_HEIGHT), Gravity.TOP))
+        dock.addView(timelinePanel, LinearLayout.LayoutParams(-1, dp(44)))
+        play.background = ripple(Color.TRANSPARENT, 24f); play.imageTintList = ColorStateList.valueOf(ink)
         play.setImageDrawable(LineIcon("play", ink))
         primary.apply {
             setPadding(dp(6), 0, dp(6), 0)
@@ -172,22 +196,25 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
                 primaryState.paint.measureText(primaryState.text.toString()))
             primaryGlyph.visibility = if (right - left >= textWidth + dp(52)) View.VISIBLE else View.INVISIBLE
         }
-        leadingActions.addView(play, LinearLayout.LayoutParams(dp(48), dp(48)))
-        trailingActions.addView(next, LinearLayout.LayoutParams(dp(48), dp(48)))
-        trailingActions.addView(options, LinearLayout.LayoutParams(dp(48), dp(48)))
+        play.setPadding(dp(10), dp(10), dp(10), dp(10))
+        next.setPadding(dp(10), dp(10), dp(10), dp(10))
+        leadingActions.addView(play, LinearLayout.LayoutParams(dp(44), dp(44)))
+        trailingActions.addView(next, LinearLayout.LayoutParams(dp(44), dp(44)))
         transport.addView(leadingActions); transport.addView(primary); transport.addView(trailingActions)
         arrangeTransport()
-        dock.addView(transport, LinearLayout.LayoutParams(-1, dp(48)))
-        layout.addView(dock, dockLayout(false))
+        dock.addView(transport, LinearLayout.LayoutParams(-1, dp(44)))
+        dockContainer = glassShell(dock, 28f)
+        layout.addView(dockContainer, dockLayout(false))
         layout.addView(navigation, LinearLayout.LayoutParams(-1, dp(80)))
         restore.visibility = View.GONE; restore.background = ripple(panel, 24f)
-        focusBar.setPadding(dp(8), dp(8), dp(8), dp(8)); focusBar.background = shape(panel, 28f)
-        focusBar.visibility = View.GONE
-        root.addView(focusBar, FrameLayout.LayoutParams(dp(360), dp(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) })
+        focusBar.setPadding(dp(8), dp(8), dp(8), dp(8)); focusBar.background = null
+        focusContainer = glassShell(focusBar, 32f)
+        focusContainer.visibility = View.GONE
+        root.addView(focusContainer, FrameLayout.LayoutParams(dp(360), dp(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) })
         root.addView(restore, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(8); marginEnd = dp(12)
         })
-        serviceTabs.background = chromeSurface(28f)
+        serviceTabs.background = null
         selectTab("shorts")
         loading()
     }
@@ -196,17 +223,17 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         light = useLight
         root.setBackgroundColor(bg)
         header.setBackgroundColor(Color.TRANSPARENT)
-        serviceTabs.background = chromeSurface(28f)
+        serviceTabs.background = null
         pageTitle.setTextColor(ink)
-        musicReturn.setImageDrawable(LineIcon("music", ink))
-        musicReturn.background = chromeSurface(32f)
+        musicReturn.setImageDrawable(LineIcon("music", ink, dp(PlayerDesign.NAV_ICON_SIZE)))
+        musicReturn.background = ripple(Color.TRANSPARENT, 32f)
         (header.getChildAt(header.childCount - 1) as ImageButton).setImageDrawable(LineIcon("more", headerInk))
         val current = tabs.entries.firstOrNull { it.value.isSelected }?.key ?: "shorts"
         tabs.values.forEach { it.tag = null }
         selectTab(current)
-        dock.background = chromeSurface(30f)
-        play.background = ripple(raised, 24f)
-        listOf(status, elapsed, duration).forEach { it.setTextColor(muted) }
+        dock.background = null
+        play.background = ripple(Color.TRANSPARENT, 24f)
+        listOf(status, elapsed, duration).forEach { it.setTextColor(glassSecondary); it.setShadowLayer(dp(1).toFloat(), 0f, 0f, if (light) 0x60FFFFFF else 0xA0000000.toInt()) }
         progress.progressTintList = ColorStateList.valueOf(accent)
         progress.thumbTintList = ColorStateList.valueOf(accent)
         progress.progressBackgroundTintList = ColorStateList.valueOf(if (light) separator else 0xff3c414a.toInt())
@@ -217,7 +244,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         options.setImageDrawable(LineIcon("sliders", ink))
         restore.setImageDrawable(LineIcon("collapse", ink))
         restore.background = ripple(panel, 24f)
-        focusBar.background = shape(panel, 28f)
+        focusBar.background = null
         stylePrimary(primary.isSelected)
         systemBars(activity.window)
     }
@@ -232,10 +259,10 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     }
 
     private fun stylePrimary(selected: Boolean) {
-        primary.background = ripple(if (selected) accent else raised, 24f)
+        primary.background = ripple(if (selected) accent else (if (light) 0x50FFFFFF else 0x18FFFFFF), 24f)
         val textColor = if (selected) foreground(accent) else ink
         primaryTitle.setTextColor(textColor)
-        primaryState.setTextColor(if (selected) textColor else muted)
+        primaryState.setTextColor(if (selected) textColor else glassSecondary)
         primaryGlyph.setImageDrawable(LineIcon("auto", textColor, dp(18)))
         primaryDot.background = shape(textColor, 3f)
         primaryDot.visibility = if (selected) View.VISIBLE else View.GONE
@@ -245,17 +272,17 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     private fun arrangeTransport() {
         val wide = landscape && !focused
         val timelineParent = if (wide) leadingActions else dock
-        if (timeline.parent !== timelineParent) {
-            (timeline.parent as? ViewGroup)?.removeView(timeline)
-            if (wide) leadingActions.addView(timeline, 0, LinearLayout.LayoutParams(0, dp(48), 1f))
-            else dock.addView(timeline, 1, LinearLayout.LayoutParams(-1, dp(48)))
+        if (timelinePanel.parent !== timelineParent) {
+            (timelinePanel.parent as? ViewGroup)?.removeView(timelinePanel)
+            if (wide) leadingActions.addView(timelinePanel, 0, LinearLayout.LayoutParams(0, dp(44), 1f))
+            else dock.addView(timelinePanel, 0, LinearLayout.LayoutParams(-1, dp(if (playbackPage) 44 else PlayerDesign.STATUS_LINE_HEIGHT)))
         }
-        val sideWidth = if (feed && !focused) dp(96) else dp(48)
+        val sideWidth = dp(44)
         for (side in listOf(leadingActions, trailingActions)) {
-            side.layoutParams = if (wide) LinearLayout.LayoutParams(0, dp(48), 1f)
-                else LinearLayout.LayoutParams(sideWidth, dp(48))
+            side.layoutParams = if (wide) LinearLayout.LayoutParams(0, dp(44), 1f)
+                else LinearLayout.LayoutParams(sideWidth, dp(44))
         }
-        primary.layoutParams = LinearLayout.LayoutParams(if (wide) dp(148) else 0, dp(48), if (wide) 0f else 1f).apply {
+        primary.layoutParams = LinearLayout.LayoutParams(if (wide) dp(148) else 0, dp(44), if (wide) 0f else 1f).apply {
             marginStart = dp(4); marginEnd = dp(4)
         }
     }
@@ -263,9 +290,9 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         landscape = wide
         header.layoutParams = LinearLayout.LayoutParams(if (wide) minOf(root.width, dp(600)) else -1, dp(48))
         dock.gravity = Gravity.CENTER_VERTICAL
-        dock.layoutParams = dockLayout(wide)
+        dockContainer.layoutParams = dockLayout(wide)
         arrangeTransport()
-        focusBar.layoutParams = FrameLayout.LayoutParams(minOf(root.width - dp(24), dp(360)), dp(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) }
+        focusContainer.layoutParams = FrameLayout.LayoutParams(minOf(root.width - dp(24), dp(360)), dp(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) }
         status.visibility = if (wide) View.GONE else View.VISIBLE
         sheet?.window?.setLayout(minOf(activity.resources.displayMetrics.widthPixels, dp(560)), -2)
     }
@@ -274,8 +301,8 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
             val selected = name == key
             if (view.tag == selected) return@forEach
             view.tag = selected; view.isSelected = selected
-            view.setTextColor(if (selected) ink else muted)
-            view.setCompoundDrawablesWithIntrinsicBounds(null, LineIcon(name, if (selected) ink else muted, dp(22)), null, null)
+            view.setTextColor(if (selected) ink else glassSecondary)
+            view.setCompoundDrawablesWithIntrinsicBounds(null, LineIcon(name, if (selected) ink else glassSecondary, dp(PlayerDesign.NAV_ICON_SIZE)), null, null)
             if (selected) pageTitle.text = view.text
             view.typeface = activity.resources.getFont(if (selected) R.font.sf_pro_display_semibold else R.font.sf_pro_display_regular)
             view.background = ripple(if (selected) (if (light) 0x80FFFFFF.toInt() else 0x24FFFFFF) else Color.TRANSPARENT, 28f)
@@ -284,11 +311,17 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     }
     fun loading(displayPlayer: Boolean = true) {
         playbackPage = displayPlayer
+        viewport.playbackActive = false
+        viewport.clearAmbient()
+        lastGlassClip = ""; lastGlassTime = Double.NaN
         loading.visibility = if (focused) View.GONE else View.VISIBLE
         scrubbing = false; progress.isEnabled = false; progress.progress = 0
         elapsed.text = "0:00"; duration.text = "--:--"; length = 0.0
         status.text = "영상을 불러오는 중"; status.visibility = if (landscape) View.GONE else View.VISIBLE
         timeline.visibility = if (playbackPage) View.VISIBLE else View.GONE
+        val timelineHeight = dp(if (playbackPage) 44 else PlayerDesign.STATUS_LINE_HEIGHT)
+        if (timelinePanel.parent === dock && timelinePanel.layoutParams.height != timelineHeight)
+            timelinePanel.layoutParams = LinearLayout.LayoutParams(-1, timelineHeight)
         transport.visibility = if (playbackPage) View.VISIBLE else View.GONE
         play.isEnabled = false; primary.isEnabled = false; next.isEnabled = false
         primaryState.text = "영상 준비 중"; primary.contentDescription = "자동 스크롤, 영상 준비 중"; lastPrimary = null
@@ -303,6 +336,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         val showNext = tab == "shorts" || tab == "instagram"
         if (feed != showNext) { feed = showNext; arrangeTransport() }
         val active = data.optBoolean("active")
+        viewport.playbackActive = active
         val canSeek = data.optBoolean("canSeek")
         val automated = data.optBoolean("auto")
         val paused = data.optBoolean("paused", true)
@@ -315,9 +349,17 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         // Keep the WebView height stable within a feed. Resizing can move YouTube's active reel offscreen.
         status.visibility = if (landscape) View.GONE else View.VISIBLE
         val reason = data.optString("reason", "")
-        val important = !active || reason !in listOf("", "null") || data.optBoolean("timerFinished")
+        val important = !active || data.optBoolean("blocked") || data.optBoolean("timerFinished")
+        status.visibility = if (landscape) View.GONE else View.VISIBLE
+        val glassClip = data.optString("clipURL")
+        val glassTime = data.optDouble("currentTime", 0.0)
+        if (active && (!paused || glassClip != lastGlassClip || glassTime != lastGlassTime)) viewport.refreshAmbient()
+        lastGlassClip = glassClip; lastGlassTime = glassTime
         status.text = if (important) data.optString("status").take(100) else (listOf(data.optString("status")) + details).filter { it.isNotBlank() }.joinToString("  ·  ")
         timeline.visibility = if (playbackPage) View.VISIBLE else View.GONE
+        val timelineHeight = dp(if (playbackPage) 44 else PlayerDesign.STATUS_LINE_HEIGHT)
+        if (timelinePanel.parent === dock && timelinePanel.layoutParams.height != timelineHeight)
+            timelinePanel.layoutParams = LinearLayout.LayoutParams(-1, timelineHeight)
         transport.visibility = if (playbackPage) View.VISIBLE else View.GONE
         progress.isEnabled = canSeek
         play.isEnabled = active; play.alpha = if (active) 1f else .35f
@@ -351,24 +393,25 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
     private fun dispatch(value: String) { if (focused) revealFocusControls(); action(value) }
     fun revealFocusControls() {
         if (!focused) return
-        focusHandler.removeCallbacks(hideFocus); focusBar.visibility = View.VISIBLE
+        focusHandler.removeCallbacks(hideFocus); focusContainer.visibility = View.VISIBLE
         if (!(activity.getSystemService(Activity.ACCESSIBILITY_SERVICE) as AccessibilityManager).isTouchExplorationEnabled) focusHandler.postDelayed(hideFocus, 5000)
     }
     fun setFocus(value: Boolean) {
         focused = value
+        viewport.focused = value
         header.visibility = if (value) View.GONE else View.VISIBLE
         navigation.visibility = if (value) View.GONE else View.VISIBLE
-        dock.visibility = if (value) View.GONE else View.VISIBLE
+        dockContainer.visibility = if (value) View.GONE else View.VISIBLE
         loading.visibility = View.GONE
         restore.visibility = if (value) View.VISIBLE else View.GONE
         (transport.parent as? android.view.ViewGroup)?.removeView(transport)
         if (value) {
             focusBar.addView(transport, LinearLayout.LayoutParams(-1, dp(48))); options.visibility = View.GONE
-            focusBar.layoutParams = FrameLayout.LayoutParams(minOf(root.width - dp(24), dp(360)), dp(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) }
+            focusContainer.layoutParams = FrameLayout.LayoutParams(minOf(root.width - dp(24), dp(360)), dp(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) }
             revealFocusControls()
         } else {
-            focusHandler.removeCallbacks(hideFocus); focusBar.visibility = View.GONE; options.visibility = View.VISIBLE
-            dock.addView(transport, LinearLayout.LayoutParams(-1, dp(48)))
+            focusHandler.removeCallbacks(hideFocus); focusContainer.visibility = View.GONE; options.visibility = View.VISIBLE
+            dock.addView(transport, LinearLayout.LayoutParams(-1, dp(44)))
         }
         arrangeTransport()
         if (value) restore.announceForAccessibility("몰입 모드. 돌아가기 버튼으로 조작창을 다시 표시합니다.")
@@ -382,7 +425,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         layout.visibility = View.VISIBLE; restore.visibility = if (focused) View.VISIBLE else View.GONE
     }
     fun dismissSheet() { sheet?.dismiss() }
-    fun dispose() { focusHandler.removeCallbacksAndMessages(null); dismissSheet() }
+    fun dispose() { focusHandler.removeCallbacksAndMessages(null); dismissSheet(); glassViews.forEach { it.disposeComposition() }; viewport.release() }
     fun showSheet(title: String, subtitle: String? = null, build: (LinearLayout, Dialog) -> Unit) {
         // Replace a settings page without briefly releasing the automatic-scroll hold.
         sheet?.setOnDismissListener(null); sheet?.dismiss(); sheet = null
@@ -523,12 +566,24 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         if (wide) minOf((root.width - dp(24)).coerceAtLeast(dp(280)), dp(760)) else -1, -2
     ).apply { marginStart = dp(10); marginEnd = dp(10); topMargin = dp(8); bottomMargin = dp(10) }
 
-    private fun chromeSurface(radius: Float): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(if (light) 0xBFFFFFFF.toInt() else 0x18FFFFFF)
-            cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1).coerceAtLeast(1), if (light) 0x16000000 else 0x28FFFFFF)
+    private fun glassShell(content: View, radius: Float): FrameLayout {
+        val glass = videoGlassView(activity, viewport, lightState, radius)
+        glassViews.add(glass)
+        return object : FrameLayout(activity) {
+            init {
+                clipChildren = false
+                addView(glass, FrameLayout.LayoutParams(-1, -1))
+                addView(content, FrameLayout.LayoutParams(-1, -2))
+            }
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                measureChild(content, widthSpec, heightSpec)
+                setMeasuredDimension(resolveSize(content.measuredWidth, widthSpec),
+                    resolveSize(content.measuredHeight, heightSpec))
+                glass.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
+            }
         }
+    }
     private fun shape(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun ripple(color: Int, radius: Float) = RippleDrawable(ColorStateList.valueOf(if (light) 0x18000000 else 0x25FFFFFF), shape(color, radius), shape(Color.WHITE, radius))
     private fun column() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }

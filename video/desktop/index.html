@@ -13,15 +13,15 @@
 <button class="menu icon-button" data-action="settings" aria-label="앱 메뉴"><span data-icon="more"></span></button>
 </aside>
 <section class="workspace">
-<header><div><span class="eyebrow">VORYVE VIDEO</span><h1 id="destination-title">Shorts</h1></div><span class="session-hint"><i></i>영상이 끝나면 다음으로</span></header>
+<header><div><span class="eyebrow">VORYVE VIDEO</span><h1 id="destination-title">Shorts</h1></div><div class="header-controls"><button class="icon-button" data-action="previous" aria-label="이전 영상"><span data-icon="previous"></span></button><button class="icon-button" data-action="settings" aria-label="재생 설정"><span data-icon="sliders"></span></button></div><span class="session-hint"><i></i>영상이 끝나면 다음으로</span></header>
 <main id="viewport" aria-label="동영상 화면"></main>
 <footer class="dock">
 <div class="status-row"><span id="status" role="status">영상을 불러오는 중</span><span class="times"><span id="elapsed">0:00</span><span class="time-separator">/</span><span id="duration">--:--</span></span></div>
 <input id="seek" type="range" min="0" max="1000" value="0" aria-label="영상 재생 위치" disabled>
 <div class="transport">
-<div class="side-actions"><button class="icon-button" data-action="previous" aria-label="이전 영상"><span data-icon="previous"></span></button><button class="play icon-button" id="play" data-action="playPause" aria-label="재생 또는 일시정지"><span data-icon="play"></span></button></div>
+<div class="side-actions"><button class="play icon-button" id="play" data-action="playPause" aria-label="재생 또는 일시정지"><span data-icon="play"></span></button></div>
 <button class="auto" id="auto" data-action="auto" aria-pressed="false" aria-label="자동 넘김 꺼짐"><span class="auto-icon" data-icon="auto"></span><span><strong>자동 스크롤</strong><small id="auto-state">시작</small></span><i></i></button>
-<div class="side-actions trailing"><button class="icon-button" data-action="next" aria-label="다음 영상"><span data-icon="next"></span></button><button class="icon-button" data-action="settings" aria-label="재생 설정"><span data-icon="sliders"></span></button></div>
+<div class="side-actions trailing"><button class="icon-button" data-action="next" aria-label="다음 영상"><span data-icon="next"></span></button></div>
 </div></footer></section>
 <dialog id="settings" aria-labelledby="settings-title">
 <div class="sheet-heading"><div><span class="eyebrow">YOUR SPACE</span><h2 id="settings-title">재생 설정</h2></div><button class="icon-button" id="dismiss" aria-label="설정 닫기"><span data-icon="close"></span></button></div>
