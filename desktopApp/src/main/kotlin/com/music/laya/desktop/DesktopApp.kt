@@ -2790,7 +2790,7 @@ fun LayaDesktopApp() {
         }
         val generation = ++homeGeneration
         val signedIn = DesktopYouTubeAuth.isSignedIn
-        homeIdentity = "$signedIn/${DesktopAccounts.activeAccountId()}"
+        homeIdentity = listOf(signedIn, activeAccountId, activeProfileId, sessionRevision).joinToString("/")
         homeState = UiState.Loading
         homeContinuation = null
         homeSeenTitles.clear()
@@ -2978,9 +2978,9 @@ fun LayaDesktopApp() {
 
     // The feed is the account's: signing in, out or across to another channel is a different Home,
     // and Recently Played only exists with an account behind it.
-    LaunchedEffect(youtubeSignedIn, activeAccountId, sessionSettled, sessionRevision) {
+    LaunchedEffect(youtubeSignedIn, activeAccountId, activeProfileId, sessionSettled, sessionRevision) {
         if (!sessionSettled) return@LaunchedEffect
-        val identity = "${DesktopYouTubeAuth.isSignedIn}/${DesktopAccounts.activeAccountId()}"
+        val identity = listOf(DesktopYouTubeAuth.isSignedIn, activeAccountId, activeProfileId, sessionRevision).joinToString("/")
         if (homeIdentity == null || identity != homeIdentity) loadHome()
     }
 

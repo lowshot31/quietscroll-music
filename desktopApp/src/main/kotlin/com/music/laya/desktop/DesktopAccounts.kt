@@ -195,6 +195,7 @@ internal object DesktopAccounts {
     fun applyActive(): DesktopYouTubeAuth.Session? {
         val account = active()
         if (account == null) {
+            connectionState.value = AccountConnection.GUEST
             DesktopYouTubeAuth.adopt(null)
             return null
         }
