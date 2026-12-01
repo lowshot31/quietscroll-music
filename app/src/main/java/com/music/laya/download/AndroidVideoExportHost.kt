@@ -97,7 +97,8 @@ class AndroidVideoExportHost(private val context: Context) : VideoExportHost {
                 buffer.clear()
                 val size = source.readSampleData(buffer, 0)
                 if (size < 0) { source.advance(); continue }
-                info.set(0, size, source.sampleTime, source.sampleFlags)
+                info.set(0, size, source.sampleTime,
+                    if (source.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
                 writer.writeSampleData(destinations[at], buffer, info)
                 source.advance()
             }

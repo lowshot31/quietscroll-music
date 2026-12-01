@@ -295,7 +295,10 @@ class QuietScrollVideoActivity : androidx.activity.ComponentActivity() {
     }
     private fun downloadSheet() {
         chrome.showSheet("동영상 다운로드", "MP4 · 소리 포함 · 최대 720p") { body, dialog ->
-            val statusText = TextView(this).apply { setPadding(16, 16, 16, 16) }
+            val statusText = TextView(this).apply {
+                setPadding(16, 16, 16, 16); textSize = 14f
+                setTextColor(if (lightMode) Color.rgb(17, 19, 22) else Color.rgb(245, 245, 245))
+            }
             body.addView(statusText)
             val currentId = VideoExports.videoId(state.optString("clipURL").ifBlank { web.url.orEmpty() })
             chrome.sheetRow(body, "download", "현재 영상 저장", "YouTube 일반 영상·쇼츠") {
@@ -320,7 +323,10 @@ class QuietScrollVideoActivity : androidx.activity.ComponentActivity() {
                 }
                 statusText.text = listOf(value.title, phase, if (value.active) (value.progress * 100).toInt().toString() + "%" else "").filter { it.isNotBlank() }.joinToString("\n")
             } }
-            dialog.setOnDismissListener { job.cancel() }
+            statusText.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) = Unit
+                override fun onViewDetachedFromWindow(view: View) { job.cancel() }
+            })
         }
     }
     private fun menu() {

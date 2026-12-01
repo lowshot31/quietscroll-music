@@ -1,12 +1,18 @@
-# Voryve RC4 개인용 미리보기
+# Voryve RC5 개인용 미리보기
 
-Voryve(보리브)는 음악·일반 동영상·쇼츠·릴스를 한 앱에서 엽니다. RC4는 영상의 실제 배경 비침·굴절을 음악의 글라스 렌더러에 맞추고, 리모컨 96dp·하단 아이콘 25dp로 조정했습니다. 설정을 헤더로 옮겨 자동 스크롤은 중앙에 유지합니다. 홈 무한 로딩 수정도 포함합니다. 기존 앱 ID와 저장 데이터 위치를 유지합니다. [아이콘과 이름](assets/brand/README.md).
+로그인 없이도 홈에서 국가별 차트와 검색을 사용할 수 있습니다. YouTube·Shorts·Reels는 각각 바로 여는 버튼으로 바뀌었고, 빠진 동영상 구성 요소는 홈에 오류를 표시합니다. 저장 계정 확인과 추천 요청의 순서, 같은 계정 재로그인·채널 전환 후 추천 갱신도 수정했습니다.
 
-모바일 브라우저 연결은 음악 계정과 쇼츠·릴스의 웹 로그인 모두를 위한 기능입니다. iPhone은 Safari 기본 브라우저 + 동봉된 Voryve 연결 확장(iOS 18 이상), Android는 Firefox용 확장이 필요합니다. **Chrome으로 로그인한 상태를 앱으로 가져오지는 못합니다.** Firefox ZIP은 개발용 미서명본으로 일반 배포용 서명은 아직 없습니다. 실제 SideStore 설치와 사용자 계정 연결은 별도 실기기 확인이 필요합니다. [설계·검증 범위](docs/browser-login-design.md).
+[RC5 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.5) · [새 기능 사용법](docs/rc5-features.md) · [검증 범위](docs/verification.md)
 
-[RC4 미리보기 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.4) · [디자인과 실제 화면](docs/player-design.md) · [로그인 유지기간](docs/session-lifetime.md)
+- 한국·미국·일본 등 8개 국가의 공개 Top 50. 순위 곡을 누르면 음악 검색으로 이동합니다.
+- 음악 다운로드 시 선택 언어의 가사 저장. 번역을 받지 못하면 원문으로 저장합니다.
+- YouTube 일반 영상·쇼츠를 소리 포함 MP4로 저장. AVC/AAC, 최대 720p 중 제공되는 화질을 사용합니다.
+- 앱 언어와 다운로드 가사 언어를 따로 선택합니다. PC 한국어 리소스와 즉시 언어 전환도 보완했습니다.
+- Windows ZIP은 RC4보다 약 12% 작습니다. 전체 구성 요소를 설치하는 MSI도 제공합니다.
 
-기존 RC1과 RC3 배포 파일, 자동 업데이트 피드는 유지합니다. RC4는 릴리즈에서 직접 내려받는 개인용 미리보기입니다.
+iOS는 Codemagic Xcode 27.1에서 빌드했습니다. 실제 iPhone 설치·화면 조작·사용자 계정 추천 복구와 모바일 영상 저장의 실기기 검사는 남아 있습니다. **서버가 만료시킨 계정은 다시 연결해야 합니다.** 저장 프로필의 사진이 남아 있는 것과 서버 로그인 유효성은 다릅니다.
+
+브라우저 연결은 iPhone의 Safari 기본 브라우저 + 동봉 확장, Android의 Firefox 확장을 사용합니다. Chrome 웹 로그인은 자동으로 앱에 옮겨지지 않습니다. [로그인 연결 안내](docs/browser-login-design.md) · [로그인 유지기간](docs/session-lifetime.md)
 
 ---
 
@@ -27,7 +33,7 @@ Android와 iOS는 같은 앱 안에서 모드를 바꿉니다. Windows는 같은
 
 ## 현재 상태
 
-[1.0.0 RC4 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.4)에서 Android APK, iOS IPA, Windows ZIP을 제공합니다. iOS는 Codemagic의 Xcode 27.1에서 새로 컴파일하고, 내려받은 실제 IPA의 ARM64 실행 파일·앱 ID·백그라운드 오디오·영상 자원·서명 권한과 해시를 다시 확인했습니다. 플랫폼별 검증 범위는 [검증 기록](docs/verification.md)에 적었습니다.
+[1.0.0 RC5 다운로드](https://github.com/lowshot31/quietscroll-music/releases/tag/v1.0.0-rc.5)에서 Android APK, iOS IPA, Windows ZIP·MSI을 제공합니다. iOS는 Codemagic의 Xcode 27.1에서 새로 컴파일하고, 내려받은 실제 IPA의 ARM64 실행 파일·앱 ID·백그라운드 오디오·영상 자원·서명 권한과 해시를 다시 확인했습니다. 플랫폼별 검증 범위는 [검증 기록](docs/verification.md)에 적었습니다.
 
 - Android: APK, 기존 QuietScroll 앱 ID 유지. 업데이트 파일은 기존 로컬 서명 키로 서명합니다.
 - iOS: iOS 17 이상, SideStore 등에서 개인 서명이 필요한 IPA. Apple 계정 로그인 없이 빌드합니다.
@@ -39,9 +45,9 @@ Android와 iOS는 같은 앱 안에서 모드를 바꿉니다. Windows는 같은
 
 - Android: ARM64 APK를 내려받아 설치합니다. 기존 QuietScroll과 같은 앱 ID·로컬 서명 인증서입니다.
 - iPhone: iOS 17 이상 대상 IPA입니다. SideStore에서 개인 서명해 설치합니다. 실제 iPhone 실행 검사는 남아 있습니다.
-- Windows: ZIP 전체를 압축 해제한 폴더에서 Voryve.exe를 실행합니다. Java와 동영상 구성 요소를 포함합니다.
+- Windows: MSI로 설치하거나 ZIP 전체를 압축 해제한 폴더에서 Voryve.exe를 실행합니다. Java와 동영상 구성 요소를 포함합니다.
 
-기존 RC1용 SideStore 소스는 아래 주소입니다. RC4 미리보기는 이 목록에 자동 반영하지 않으므로 릴리즈의 IPA를 직접 설치하세요.
+기존 RC1용 SideStore 소스는 아래 주소입니다. RC5 미리보기는 이 목록에 자동 반영하지 않으므로 릴리즈의 IPA를 직접 설치하세요.
 
 https://raw.githubusercontent.com/lowshot31/quietscroll-music/main/sidestore/source.json
 
