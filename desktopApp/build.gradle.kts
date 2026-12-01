@@ -164,6 +164,12 @@ dependencies {
 
 tasks.withType<Test> {
     systemProperty("java.awt.headless", "true")
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
+    // Locale and preference tests must never read or edit the listener's account/settings.
+    val testNode = "com.personal.quietscroll.tests/" + java.util.UUID.randomUUID()
+    systemProperty("laya.preferences.node", testNode)
+    doLast { java.util.prefs.Preferences.userRoot().node(testNode).removeNode() }
 }
 
 kotlin {
