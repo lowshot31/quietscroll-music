@@ -13,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import okio.FileSystem
 import okio.Path
 import okio.buffer
+import okio.use
 
 /** Bounded HTTP ranges avoid YouTube's playback-paced full GET; file writes stay streamed. */
 object VideoTransfer {

@@ -361,18 +361,23 @@ object InnerTubeXResolver {
         innerTube.cookie = Innertube.cookie
         innerTube.visitorData = Innertube.ensureVisitorData()
         innerTube.locale = YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage)
-        val stream = extractor.extract(
-            videoId = videoId,
-            hints = ContentHints(wantVideo = true, maxVideoHeight = maxHeight)
-                .withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true),
-            excludedClients = excludedFor(videoId), audioQuality = AudioQuality.MP4,
-            clientPlaybackNonce = generateClientPlaybackNonce(),
-        ) ?: error("No downloadable video")
-        val video = stream.videoUrl ?: error("No downloadable video")
-        check(stream.videoMimeType.orEmpty().contains("mp4")) { "Compatible MP4 video unavailable" }
-        check(stream.mimeType.orEmpty().contains("mp4")) { "Compatible audio unavailable" }
-        return VideoDownloadPlan(videoId, video, stream.audioUrl, stream.headers,
-            stream.videoWidth ?: 0, stream.videoHeight ?: 0)
+        // Playback's general selector favors VP9. Offline MP4 needs AVC + AAC on every target.
+        val client = YouTubeClient.VISIONOS_0_1
+        val text = innerTube.player(client, videoId).bodyAsText()
+        val response = Json { ignoreUnknownKeys = true }.decodeFromString<com.metrolist.innertubex.models.response.PlayerResponse>(text)
+        val formats = response.streamingData?.adaptiveFormats.orEmpty()
+        val picture = formats.filter {
+            it.mimeType.startsWith("video/mp4") && it.mimeType.contains("avc1") &&
+                (it.height ?: 0) in 1..maxHeight
+        }.maxWithOrNull(compareBy({ it.height ?: 0 }, { it.bitrate })) ?: error("Compatible MP4 video unavailable")
+        val sound = formats.filter { it.mimeType.startsWith("audio/mp4") }
+            .maxByOrNull { it.bitrate } ?: error("Compatible AAC audio unavailable")
+        val processed = cipherService.processFormats(videoId, listOf(picture, sound))
+        val video = processed.firstOrNull { it.itag == picture.itag }?.url ?: error("No video URL")
+        val audio = processed.firstOrNull { it.itag == sound.itag }?.url ?: error("No audio URL")
+        return VideoDownloadPlan(videoId, video, audio,
+            mapOf("User-Agent" to client.userAgent.orEmpty(), "Referer" to "https://www.youtube.com/"),
+            picture.width ?: 0, picture.height ?: 0)
     }
 
     /**

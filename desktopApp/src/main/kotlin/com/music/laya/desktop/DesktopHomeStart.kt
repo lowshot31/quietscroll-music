@@ -27,6 +27,8 @@ internal fun homeText(ko: String, en: String): String =
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DesktopHomeStart(signedIn: Boolean, onSearch: (String) -> Unit, onSignIn: () -> Unit) {
+    val connection by DesktopAccounts.connection.collectAsState()
+    val hasAccount = DesktopAccounts.active() != null
     val appLanguage by DesktopStrings.language.collectAsState()
     appLanguage
     val preferences = remember { DesktopPersistence() }
@@ -69,10 +71,15 @@ internal fun DesktopHomeStart(signedIn: Boolean, onSearch: (String) -> Unit, onS
                     }
                 }
             }
-            if (!signedIn) TextButton(onClick = onSignIn) {
+            if (!signedIn || hasAccount) TextButton(onClick = onSignIn) {
                 Icon(Icons.Rounded.AccountCircle, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(homeText("계정 연결", "Connect account"))
+                Text(when {
+                    connection == AccountConnection.CHECKING -> homeText("계정 확인 중", "Checking account")
+                    connection == AccountConnection.EXPIRED -> homeText("계정 재연결", "Reconnect account")
+                    signedIn || hasAccount -> homeText("내 계정", "Your account")
+                    else -> homeText("계정 연결", "Connect account")
+                })
             }
         }
         OutlinedTextField(

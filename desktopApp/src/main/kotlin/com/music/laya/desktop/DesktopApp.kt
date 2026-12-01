@@ -989,6 +989,9 @@ fun LayaDesktopApp() {
             accounts = withContext(Dispatchers.IO) { DesktopAccounts.accounts() }
             activeAccountId = DesktopAccounts.activeAccountId()
             activeProfileId = DesktopAccounts.activeProfileId()
+            youtubeSignedIn = DesktopYouTubeAuth.isSignedIn
+            sessionSettled = true
+            sessionRevision++
             overlays.signIn = false
             overlays.accounts = false
         } finally {
@@ -2971,14 +2974,14 @@ fun LayaDesktopApp() {
             downloads = onDisk
             persistence.saveDownloads(onDisk)
         }
-        loadHome()
     }
 
     // The feed is the account's: signing in, out or across to another channel is a different Home,
     // and Recently Played only exists with an account behind it.
-    LaunchedEffect(youtubeSignedIn, activeAccountId) {
+    LaunchedEffect(youtubeSignedIn, activeAccountId, sessionSettled, sessionRevision) {
+        if (!sessionSettled) return@LaunchedEffect
         val identity = "${DesktopYouTubeAuth.isSignedIn}/${DesktopAccounts.activeAccountId()}"
-        if (homeIdentity != null && identity != homeIdentity) loadHome()
+        if (homeIdentity == null || identity != homeIdentity) loadHome()
     }
 
     // The mark on a downloaded row, for the shared pages.
@@ -4567,13 +4570,20 @@ fun LayaDesktopApp() {
                             onChartTrack = { track -> editQuery(track.artist + " " + track.title); search() },
                             startContent = {
                                 DesktopHomeStart(
-                                    signedIn = youtubeSignedIn,
+                                    signedIn = youtubeSignedIn || !sessionSettled,
                                     onSearch = { term -> editQuery(term); search() },
                                     onSignIn = { overlays.accounts = true },
                                 )
                             },
                             emptyContent = {
-                                DesktopHomeEmpty(onRetry = ::loadHome,
+                                DesktopHomeEmpty(onRetry = {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { DesktopAccounts.activate() }
+                                        youtubeSignedIn = DesktopYouTubeAuth.isSignedIn
+                                        sessionRevision++
+                                        loadHome()
+                                    }
+                                },
                                     onLibrary = { selectDestination(DesktopDestination.LIBRARY) })
                             },
                         )

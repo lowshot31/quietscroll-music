@@ -30,7 +30,7 @@ object RegionalCharts {
         val cached = try { cache[country] } finally { lock.unlock() }
         if (cached != null && now - cached.at < 3 * 60 * 60 * 1000L) return Result.success(cached.chart)
         return try {
-            val result = withContext(Dispatchers.IO) {
+            val result = withContext(com.music.laya.platform.ioDispatcher) {
                 // The KR RSS storefront does not reliably answer. This public playlist is
                 // explicitly South Korea even when its metadata is served from the US store.
                 if (country == "kr") {

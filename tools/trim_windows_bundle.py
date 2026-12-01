@@ -1,6 +1,6 @@
 """Remove native binaries for other operating systems from a Windows x64 app image."""
 from pathlib import Path
-import argparse, hashlib, json, os, zipfile
+import argparse, copy, hashlib, json, os, zipfile
 
 def keep_native(name):
     if name.startswith("ai/onnxruntime/native/"):
@@ -15,7 +15,8 @@ def trim(app):
     before = sum(p.stat().st_size for p in app.rglob("*") if p.is_file())
     removed = []
     for pattern in ["onnxruntime-*.jar", "sqlite-jdbc-*.jar"]:
-        for jar in (app/"app").glob(pattern):
+        for jar in list((app/"app").glob(pattern)):
+            if jar.name.endswith(".trimmed.jar"): continue
             temporary = jar.with_suffix(".trimmed.jar")
             with zipfile.ZipFile(jar) as original:
                 victims = [n for n in original.namelist() if not keep_native(n)]
@@ -26,7 +27,7 @@ def trim(app):
                         # This repackaged artifact is verified by our distribution hash.
                         if item.filename.startswith("META-INF/") and item.filename.endswith((".SF", ".RSA", ".DSA", ".EC")): continue
                         data = original.read(item.filename)
-                        output.writestr(item, data)
+                        output.writestr(copy.copy(item), data)
                 with zipfile.ZipFile(temporary) as result:
                     assert result.testzip() is None
                     for item in original.infolist():
