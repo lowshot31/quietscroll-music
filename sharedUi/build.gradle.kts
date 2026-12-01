@@ -66,6 +66,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain { kotlin.srcDir(rootProject.file("sharedComponents/src/commonMain/kotlin")) }
         commonMain.dependencies {
             api(project(":shared"))
             api("org.jetbrains.compose.runtime:runtime:$cmp")

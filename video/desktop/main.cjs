@@ -11,12 +11,18 @@ const adFilter = source('youtube-adblock');
 const destinations = {youtube: 'https://m.youtube.com/', shorts: 'https://m.youtube.com/shorts/', reels: 'https://www.instagram.com/reels/'};
 const owned = value => { try { return ['youtube.com','www.youtube.com','m.youtube.com','instagram.com','www.instagram.com'].includes(new URL(value).hostname); } catch { return false; } };
 const permitted = value => { try { const u = new URL(value); return u.protocol === 'https:' && (owned(value) || ['accounts.google.com','www.google.com','consent.google.com','accounts.youtube.com','www.facebook.com'].includes(u.hostname)); } catch { return false; } };
-let controlServer, parentTimer;
+let controlServer, parentTimer, controlsReady=false, nativeListener=null;
+const initialDestination=Object.hasOwn(destinations,process.env.QUIETSCROLL_VIDEO_START)?process.env.QUIETSCROLL_VIDEO_START:'shorts';
 let navigationGeneration=0;
 let window, media, timer, auto = false, ready = false, busy = false, closing = false, repeat = false, panelOpen = false, configuring = false;
 function send(value) { if (window && !window.isDestroyed()) window.webContents.send('video-state', value); }
 function command(value) {
   if (ready && media && !media.webContents.isDestroyed()) return media.webContents.executeJavaScript('globalThis.QuietScrollPlayer?.command(' + JSON.stringify(value) + ')').catch(() => {});
+}
+function navigate(destination) {
+  auto=false;void command({type:'auto',value:false});ready=false;configuring=false;navigationGeneration++;
+  send({auto:false,loading:true,destination});
+  void media.webContents.loadURL(destinations[destination]).catch(()=>send({message:'연결을 확인해 주세요'}));
 }
 function stop() {
   if (closing) return;
@@ -25,16 +31,38 @@ function stop() {
   if (media && !media.webContents.isDestroyed()) { media.webContents.setAudioMuted(true); media.webContents.stop(); media.webContents.close(); }
   app.quit();
 }
+function nativeRequest(value) {
+  if(!nativeListener||nativeListener.destroyed)return false;
+  nativeListener.write('request:'+JSON.stringify(value)+'\n');
+  return true;
+}
 if(process.env.QUIETSCROLL_VIDEO_PIPE) {
   controlServer=net.createServer(socket=>{
+    socket.write(controlsReady?'ready\n':'starting\n');
     let buffer='';
     socket.setEncoding('utf8');
     socket.on('error',()=>{});
+    socket.on('close',()=>{if(nativeListener===socket)nativeListener=null});
     socket.on('data',part=>{
       buffer+=part;
-      if(buffer.length>64){socket.destroy();return;}
-      if(buffer.includes('mute\n') && media && !media.webContents.isDestroyed())media.webContents.setAudioMuted(true);
-      if(buffer.includes('close\n')){socket.end();stop();}
+      if(buffer.length>8192){socket.destroy();return}
+      let at;
+      while((at=buffer.indexOf('\n'))>=0){
+        const line=buffer.slice(0,at);buffer=buffer.slice(at+1);
+        if(line==='listen'){nativeListener=socket;continue}
+        if(line==='mute'&&media&&!media.webContents.isDestroyed())media.webContents.setAudioMuted(true);
+        if(line==='close'){socket.end();stop();return}
+        if(line==='focus'&&window&&!window.isDestroyed()){window.show();window.focus()}
+        const destination=line.match(/^destination:(youtube|shorts|reels)$/);
+        if(destination&&controlsReady)navigate(destination[1]);
+        if(line.startsWith('download-state:')){
+          try{
+            const value=JSON.parse(line.slice(15));
+            if(['idle','resolving','downloading','muxing','completed','failed','cancelled'].includes(value.phase))
+              send({export:value});
+          }catch{}
+        }
+      }
     });
   });
   controlServer.on('error',error=>{console.error('Video control channel failed',error.code);stop()});
@@ -77,8 +105,22 @@ app.whenReady().then(async () => {
     if(value.type==='panel'&&typeof value.visible==='boolean'){
       panelOpen=value.visible;media.setVisible(!panelOpen);void command({type:'suspend',value:panelOpen});return;
     }
+    if(value.type==='download'){
+      let id;
+      try{
+        const u=new URL(remote.getURL());
+        if(!/(^|\.)youtube\.com$/.test(u.hostname))return;
+        id=u.pathname.match(/^\/shorts\/([A-Za-z0-9_-]{11})/)?.[1]||u.searchParams.get('v');
+      }catch{}
+      if(!/^[A-Za-z0-9_-]{11}$/.test(id||'')){send({message:'저장할 YouTube 영상을 열어 주세요'});return}
+      if(!nativeRequest({type:'download',videoId:id,title:remote.getTitle().replace(/\s*-\s*YouTube$/,'')}))
+        send({message:'음악 앱에서 동영상 모드를 열어 주세요'});
+      return;
+    }
+    if(value.type==='cancel-download'){nativeRequest({type:'cancel'});return}
+    if(value.type==='open-download'){nativeRequest({type:'open'});return}
     if(value.type==='close'){stop();return;}
-    if(value.type==='destination'&&Object.hasOwn(destinations,value.value)){auto=false;void command({type:'auto',value:false});ready=false;configuring=false;navigationGeneration++;send({auto:false,loading:true,destination:value.value});void remote.loadURL(destinations[value.value]).catch(()=>send({message:'연결을 확인해 주세요'}));return;}
+    if(value.type==='destination'&&Object.hasOwn(destinations,value.value)){navigate(value.value);return;}
     if(value.type==='auto'){auto=!auto;void command({type:'auto',value:auto});send({auto});return;}
     if(['playPause','next','previous'].includes(value.type))void command({type:value.type});
     if(value.type==='repeat'){repeat=!repeat;void command({type:'repeat',value:repeat});send({repeat});}
@@ -103,13 +145,15 @@ app.whenReady().then(async () => {
   window.webContents.on('render-process-gone',(_event,details)=>qaLog('renderer-gone',details));
   await window.loadURL(pathToFileURL(app.isPackaged ? path.join(process.resourcesPath,'ui','index.html') : path.join(__dirname,'index.html')).href);
   window.show();
+  controlsReady=true;
+  send({destination:initialDestination,loading:true,uiLanguage:process.env.QUIETSCROLL_UI_LANGUAGE||'ko'});
   qaLog('controls-ready',window.webContents.getURL());
   await remote.loadURL('about:blank');
   qaLog('created',remote.isAudioMuted());
   try { remote.debugger.attach('1.3'); await remote.debugger.sendCommand('Page.enable'); await remote.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument',{source:'globalThis.__quietAdBlockEnabled=true;\n'+adFilter}); }
   catch { send({message:'광고 필터 초기화 확인 필요',auto}); }
   qaLog('filter-ready');
-  await remote.loadURL(destinations.shorts).catch(()=>send({message:'연결을 확인해 주세요'}));
+  await remote.loadURL(destinations[initialDestination]).catch(()=>send({message:'연결을 확인해 주세요'}));
   qaLog('remote-ready',remote.getURL());
   timer=setInterval(async()=>{
     if(busy||closing||!ready||configuring||window.isMinimized()||!owned(remote.getURL()))return;

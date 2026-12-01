@@ -48,6 +48,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain { kotlin.srcDir(rootProject.file("sharedComponents/src/commonMain/kotlin")) }
         // Kept from :sharedUi so the two trees line up file for file; with one
         // target it is simply the body of jvmMain.
         val jvmSharedMain by creating {

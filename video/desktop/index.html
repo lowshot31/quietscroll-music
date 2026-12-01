@@ -13,7 +13,7 @@
 <button class="menu icon-button" data-action="settings" aria-label="앱 메뉴"><span data-icon="more"></span></button>
 </aside>
 <section class="workspace">
-<header><div><span class="eyebrow">VORYVE VIDEO</span><h1 id="destination-title">Shorts</h1></div><div class="header-controls"><button class="icon-button" data-action="previous" aria-label="이전 영상"><span data-icon="previous"></span></button><button class="icon-button" data-action="settings" aria-label="재생 설정"><span data-icon="sliders"></span></button></div><span class="session-hint"><i></i>영상이 끝나면 다음으로</span></header>
+<header><div><span class="eyebrow">VORYVE VIDEO</span><h1 id="destination-title">Shorts</h1></div><div class="header-controls"><button id="download" class="icon-button" data-action="download" aria-label="영상 파일 다운로드" disabled><span data-icon="auto"></span></button><button id="cancel-download" class="icon-button" data-action="cancel-download" aria-label="다운로드 취소" hidden><span data-icon="close"></span></button><button id="open-download" class="icon-button" data-action="open-download" aria-label="저장한 영상 폴더 열기" hidden><span data-icon="folder"></span></button><button class="icon-button" data-action="previous" aria-label="이전 영상"><span data-icon="previous"></span></button><button class="icon-button" data-action="settings" aria-label="재생 설정"><span data-icon="sliders"></span></button></div><span class="session-hint"><i></i>영상이 끝나면 다음으로</span></header>
 <main id="viewport" aria-label="동영상 화면"></main>
 <footer class="dock">
 <div class="status-row"><span id="status" role="status">영상을 불러오는 중</span><span class="times"><span id="elapsed">0:00</span><span class="time-separator">/</span><span id="duration">--:--</span></span></div>

@@ -1,5 +1,10 @@
 package com.personal.quietscroll
 
+import com.music.laya.download.VideoExports
+import com.music.laya.download.VideoExportService
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import android.annotation.SuppressLint
 import com.music.laya.data.settings.AppSettings
 import com.music.laya.data.settings.ThemeMode
@@ -256,6 +261,7 @@ class QuietScrollVideoActivity : androidx.activity.ComponentActivity() {
             "youtube" -> { chrome.selectTab("youtube"); switchSite("youtube", "https://m.youtube.com/") }
             "shorts" -> { chrome.selectTab("shorts"); switchSite("youtube", "https://m.youtube.com/shorts/") }
             "instagram" -> { chrome.selectTab("instagram"); switchSite("instagram") }
+            "download" -> downloadSheet()
             "menu" -> menu()
             "playback" -> playback()
             "speed" -> speeds()
@@ -287,12 +293,43 @@ class QuietScrollVideoActivity : androidx.activity.ComponentActivity() {
             applyAppearance()
         }
     }
+    private fun downloadSheet() {
+        chrome.showSheet("동영상 다운로드", "MP4 · 소리 포함 · 최대 720p") { body, dialog ->
+            val statusText = TextView(this).apply { setPadding(16, 16, 16, 16) }
+            body.addView(statusText)
+            val currentId = VideoExports.videoId(state.optString("clipURL").ifBlank { web.url.orEmpty() })
+            chrome.sheetRow(body, "download", "현재 영상 저장", "YouTube 일반 영상·쇼츠") {
+                if (currentId == null) Toast.makeText(this, "먼저 저장할 YouTube 영상을 열어 주세요", Toast.LENGTH_SHORT).show()
+                else androidx.core.content.ContextCompat.startForegroundService(this,
+                    Intent(this, VideoExportService::class.java).putExtra("videoId", currentId)
+                        .putExtra("title", state.optString("title").ifBlank { web.title.orEmpty() }))
+            }
+            chrome.sheetRow(body, "close", "다운로드 취소", "완료되지 않은 임시 파일도 삭제해요") { VideoExports.cancel() }
+            chrome.sheetRow(body, "play", "저장한 영상 열기", "완료한 MP4 파일") {
+                val path = VideoExports.state.value.path
+                if (path.startsWith("content://")) runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(path), "video/mp4")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                }.onFailure { Toast.makeText(this, "갤러리의 Movies/Voryve에서 확인해 주세요", Toast.LENGTH_LONG).show() }
+            }
+            val job = lifecycleScope.launch { VideoExports.state.collect { value ->
+                val phase = when (value.phase) {
+                    "resolving" -> "영상 준비 중"; "downloading" -> "다운로드 중"; "muxing" -> "영상과 소리를 합치는 중"
+                    "completed" -> "저장 완료 · Movies/Voryve"; "failed" -> value.message
+                    "cancelled" -> "취소됨"; else -> "저장할 영상을 먼저 열어 주세요"
+                }
+                statusText.text = listOf(value.title, phase, if (value.active) (value.progress * 100).toInt().toString() + "%" else "").filter { it.isNotBlank() }.joinToString("\n")
+            } }
+            dialog.setOnDismissListener { job.cancel() }
+        }
+    }
     private fun menu() {
         chrome.showSheet("Voryve", "영상에 집중하는 시간") { body, dialog ->
             bookmark()?.let { saved ->
                 chrome.sheetRow(body, "play", "이어서 보기", "${if (site == "youtube") "YouTube" else "Reels"} · ${PlayerChrome.clock(saved.second)}부터") { dialog.dismiss(); resumeBookmark() }
             }
             chrome.sheetRow(body, "play", "Music", "지역별 차트 · 음악 검색 · 나의 보관함") { dialog.dismiss(); openMusic() }
+            chrome.sheetRow(body, "download", "동영상 다운로드", "MP4 · 소리 포함 · 최대 720p") { dialog.dismiss(); downloadSheet() }
             chrome.sheetRow(body, "sliders", "자동 스크롤·재생 설정", "자동 스크롤 · 넘김 여유 · 시청 종료") { playback() }
             chrome.sheetRow(body, "sliders", "화면 설정", if (lightMode) "라이트 · 음악과 함께 적용" else "다크 · 음악과 함께 적용") { appearance() }
             chrome.sheetRow(body, "link", "링크로 바로 보기", "유튜브 · 쇼츠 · 릴스") { openLink() }

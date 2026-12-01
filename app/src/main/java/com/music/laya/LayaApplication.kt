@@ -61,6 +61,7 @@ class LayaApplication : Application(), SingletonImageLoader.Factory {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        com.music.laya.download.VideoExports.install(com.music.laya.download.AndroidVideoExportHost(this))
         if (com.music.laya.proxy.AppProxyRelaunchActivity.isRelaunchProcess(this)) return
         val selectedRoute = com.music.laya.proxy.AppProxyStore.read(this)
         val route = com.music.laya.proxy.AppWireGuard.startAtProcessLaunch(this, selectedRoute)

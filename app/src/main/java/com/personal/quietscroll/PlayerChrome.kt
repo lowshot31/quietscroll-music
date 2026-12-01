@@ -129,6 +129,7 @@ class PlayerChrome(private val activity: Activity, private val action: (String) 
         musicReturn.scaleType = ImageView.ScaleType.CENTER
         musicReturn.setImageDrawable(LineIcon("music", ink, dp(PlayerDesign.NAV_ICON_SIZE)))
         navigation.addView(glassShell(musicReturn, 32f), LinearLayout.LayoutParams(dp(64), dp(64)))
+        header.addView(icon("download", "동영상 다운로드") { action("download") }, LinearLayout.LayoutParams(dp(44), dp(48)))
         header.addView(options, LinearLayout.LayoutParams(dp(48), dp(48)))
         header.addView(icon("more", "앱 메뉴") { action("menu") }, LinearLayout.LayoutParams(dp(48), dp(48)))
         layout.addView(header, LinearLayout.LayoutParams(-1, dp(48)))

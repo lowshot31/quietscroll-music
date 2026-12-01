@@ -56,6 +56,7 @@ internal object LyricsTag {
     internal class Embeddable(val plain: String, val enhanced: String?)
 
     suspend fun forTrack(track: Song): Embeddable? {
+        if (!AppSettings.downloadLyricsEnabled.value) return null
         val sources = if (AppSettings.syncedLyrics.value) {
             AppSettings.lyricsSources.value
         } else {
@@ -100,7 +101,12 @@ internal object LyricsTag {
         // not blank either, so the length check below would let it through.
         if (found.lines.none { it.text.isNotBlank() }) return null
 
-        val lrc = found.lines.toLrc()
+        val language = AppSettings.downloadLyricsLanguage.value.ifBlank {
+            androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()
+                ?: java.util.Locale.getDefault().toLanguageTag()
+        }
+        val selected = com.music.laya.data.lyrics.OfflineLyrics.preferred(track.videoId, found.lines, language)
+        val lrc = selected.toLrc()
         if (lrc.length > MAX_LRC_CHARS) {
             // Every byte of this is about to be copied into a file the user
             // keeps, and the size is decided by a third party's response body.
@@ -113,7 +119,7 @@ internal object LyricsTag {
         // Capped the same way and for the same reason as the plain form; the
         // word stamps roughly double it, so it gets its own headroom rather
         // than sharing the budget and pushing the portable field out.
-        val enhanced = found.lines.toEnhancedLrc().takeIf {
+        val enhanced = selected.toEnhancedLrc().takeIf {
             it.isNotBlank() && it.length <= MAX_LRC_CHARS * 2
         }
         Log.d(

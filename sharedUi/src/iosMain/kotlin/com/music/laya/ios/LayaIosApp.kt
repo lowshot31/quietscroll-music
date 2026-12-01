@@ -802,6 +802,10 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
             val sources = if (all) lyricsSourceSet.takeIf { syncedLyrics }.orEmpty() else setOf(s!!)
             // Switched off (or every source unticked): nothing to look up, as MainViewModel.loadLyrics.
             if (sources.isEmpty()) { lyrics = null; lyricsSource = null; lyricsChecked = true; return@launch }
+            if (all) IosDownloads.lyrics(sg.videoId)?.let {
+                lyrics = it; lyricsSource = null; lyricsChecked = true
+                return@launch
+            }
             val found = LyricsRepository.lyrics(
                 sg.videoId, sg.title, sg.artist, player.durationMs, sg.albumName, sources,
                 if (all) AppSettings.lyricsSourceOrder.value else listOf(s!!), all && AppSettings.prioritizeSyllableSync.value,
@@ -1225,6 +1229,11 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
                                     }
                                 },
                                 onItemLongPress = { it.toSong()?.let { s -> menuSong = s } },
+                                onAppLanguage = { showLanguage = true },
+                                chartLanguage = com.music.laya.data.settings.IosCustomization.language.value,
+                                chartCountry = AppSettings.regionalChartCountry.value,
+                                onChartCountryChange = AppSettings::setRegionalChartCountry,
+                                onChartTrack = { track -> tab = 3; searchFor(track.artist + " " + track.title) },
                                 onRetry = { scope.launch { home = UiState.Loading; loadHome() } },
                                 refreshing = false,
                                 onRefresh = { scope.launch { loadHome() } },

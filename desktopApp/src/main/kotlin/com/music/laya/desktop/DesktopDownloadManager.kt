@@ -3,6 +3,7 @@ package com.music.laya.desktop
 import com.music.laya.data.YtMusicRepository
 import com.music.laya.data.model.Song
 import com.music.laya.data.sources.AudioFileValidation
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -27,6 +28,7 @@ object DesktopDownloadManager {
         val job = currentCoroutineContext()[Job]
         if (job != null) activeJobs[song.videoId] = job
         return try {
+            kotlinx.coroutines.coroutineScope {
             require(song.localPath == null) { "This track is already local" }
             // Under "Prefer music-only version" a music video is saved as its catalogue song, as it
             // would have played, under that song's own id — so playing it later offers the video
@@ -37,7 +39,19 @@ object DesktopDownloadManager {
             } else {
                 song
             }
-            fun saved(file: Path) = track.copy(localUri = file.toUri().toString(), localPath = file.toString())
+            val words = asyncLyrics(track)
+            var lyricText: String? = null
+            fun saved(file: Path): Song {
+                lyricText?.let { text ->
+                    runCatching {
+                        val sidecar = file.resolveSibling(file.fileName.toString().substringBeforeLast('.') + ".lrc")
+                        val part = sidecar.resolveSibling(sidecar.fileName.toString() + ".part")
+                        Files.writeString(part, text)
+                        Files.move(part, sidecar, StandardCopyOption.REPLACE_EXISTING)
+                    }
+                }
+                return track.copy(localUri = file.toUri().toString(), localPath = file.toString())
+            }
             val stream = DesktopMusicSources.resolve(track, quality, forDownload = true).getOrThrow()
             val directory = Path.of(System.getProperty("user.home"), "Music", "QuietScroll")
             Files.createDirectories(directory)
@@ -53,7 +67,8 @@ object DesktopDownloadManager {
             val target = directory.resolve("$safeName.$extension")
             val temporary = directory.resolve(".$safeName.$extension.part")
             if (Files.isRegularFile(target) && runCatching { verifyFile(target, stream.format.codec); true }.getOrDefault(false)) {
-                return Result.success(saved(target))
+                lyricText = words.await()
+                return@coroutineScope Result.success(saved(target))
             }
 
             if (manifest) {
@@ -69,8 +84,9 @@ object DesktopDownloadManager {
                     ) { done, total -> onProgress(done, total) }
                 }
                 verifyFile(temporary, extension)
+                lyricText = words.await()
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
-                return Result.success(saved(target))
+                return@coroutineScope Result.success(saved(target))
             }
 
             var expectedBytes: Long? = null
@@ -116,12 +132,14 @@ object DesktopDownloadManager {
                 }
             }
             verifyFile(temporary, stream.format.codec, expectedBytes)
+            lyricText = words.await()
             runCatching {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             }.getOrElse {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
             }
             Result.success(saved(target))
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Throwable) {
@@ -129,6 +147,19 @@ object DesktopDownloadManager {
         } finally {
             if (job != null) activeJobs.remove(song.videoId, job)
         }
+    }
+
+    private fun kotlinx.coroutines.CoroutineScope.asyncLyrics(song: Song) = async {
+        val preferences = DesktopPersistence()
+        if (!preferences.boolean("download_lyrics_enabled", true)) return@async null
+        try {
+            val found = kotlinx.coroutines.withTimeoutOrNull(8_000) { DesktopLyricsClient.lookup(song).getOrNull() }
+                ?: return@async null
+            val target = preferences.string("download_lyrics_language", "").ifBlank { DesktopStrings.resolvedTag() }
+            val lines = com.music.laya.data.lyrics.OfflineLyrics.preferred(song.videoId, found.lines, target)
+            com.music.laya.data.lyrics.OfflineLyrics.document(lines)
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
     }
 
     internal fun verifyFile(file: Path, codec: String?, expected: Long? = null) {

@@ -147,10 +147,11 @@ struct QuietScrollVideoScreen: View {
 }
 
 private enum PlayerPanel: String, Identifiable {
-    case menu, playback, speed, timer, link, about, delay, count, appearance
+    case menu, playback, speed, timer, link, about, delay, count, appearance, downloads
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .downloads: return "동영상 다운로드"
         case .appearance: return "화면 설정"
         case .menu: return "Voryve"
         case .playback: return "재생 설정"
@@ -173,6 +174,7 @@ private struct PlayerPane: View {
     let openMusic: () -> Void
     let choose: (PlayerDestination) -> Void
     let openLink: (String) -> Bool
+    @StateObject private var exports = NativeVideoExports()
     @State private var keyboardVisible = false
     @State private var focused = false
     @State private var panel: PlayerPanel?
@@ -195,6 +197,7 @@ private struct PlayerPane: View {
                         HStack {
                             Text(session.destination.title).font(.system(size: 22, weight: .bold))
                             Spacer()
+                            icon("arrow.down.to.line", "동영상 다운로드", id: "player.download") { panel = .downloads }
                             icon("slider.horizontal.3", "재생 설정", id: "player.settings") { panel = .playback }
                             icon("ellipsis", "앱 메뉴", id: "app.menu") { panel = .menu }
                         }.padding(.horizontal, 16).frame(height: VideoDesign.headerHeight)
@@ -429,7 +432,30 @@ private struct PlayerPane: View {
 
     @ViewBuilder private func sheetRows(_ selected: PlayerPanel) -> some View {
         switch selected {
+        case .downloads:
+            VStack(alignment: .leading, spacing: 16) {
+                Text("MP4 · 소리 포함 · 최대 720p").font(.subheadline).foregroundStyle(palette.muted)
+                Text(exports.title).font(.headline).lineLimit(2)
+                Text(exports.label).font(.subheadline)
+                if exports.active { ProgressView(value: exports.progress); Button("다운로드 취소") { VideoExports.shared.cancel() } }
+                else {
+                    Button("현재 YouTube 영상 저장") {
+                        if let id = VideoExports.shared.videoId(url: session.status.clipURL?.absoluteString ?? session.pageURL?.absoluteString ?? "") {
+                            _ = VideoExports.shared.start(videoId: id, title: session.webView.title ?? "YouTube")
+                        }
+                    }.buttonStyle(.borderedProminent).disabled(session.site != .youtube)
+                }
+                Text("앱을 열어 둔 상태에서 저장해 주세요. 완료 후 파일 앱이나 다른 앱으로 내보낼 수 있어요.")
+                    .font(.footnote).foregroundStyle(palette.muted)
+                ForEach(exports.saved, id: \.path) { file in
+                    ShareLink(item: file) {
+                        Label(file.deletingPathExtension().lastPathComponent, systemImage: "square.and.arrow.up")
+                            .lineLimit(2).font(.subheadline)
+                    }.padding(.vertical, 6)
+                }
+            }.padding(.vertical, 16)
         case .menu:
+            row("arrow.down.to.line", "동영상 다운로드", "MP4 · 소리 포함 · 최대 720p", id: "menu.download") { panel = .downloads }
             note("영상에 집중하는 시간")
             if let saved = session.savedPosition {
                 row("play.fill", "이어서 보기", "\(session.site.title) · \(clock(saved.seconds))부터", id: "menu.resume") { panel = nil; session.resumeSavedPosition() }
@@ -570,4 +596,50 @@ private struct PlayerPane: View {
         let total = seconds.isFinite ? Int(max(0, min(seconds, 359999))) : 0
         return total >= 3600 ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60) : String(format: "%d:%02d", total / 60, total % 60)
     }
+}
+
+// The shared exporter owns network work; this model only observes sanitized state and lists our video directory.
+@MainActor
+private final class NativeVideoExports: ObservableObject {
+    @Published var phase = "idle"
+    @Published var title = ""
+    @Published var progress = 0.0
+    @Published var message = ""
+    @Published var saved: [URL] = []
+    private var observer: VideoExportWatch?
+    var active: Bool { ["resolving", "downloading", "muxing"].contains(phase) }
+    var label: String {
+        switch phase {
+        case "resolving": return "영상 준비 중"
+        case "downloading": return "다운로드 중 · " + String(Int(progress * 100)) + "%"
+        case "muxing": return "영상과 소리를 합치는 중"
+        case "completed": return "저장 완료"
+        case "failed": return message
+        case "cancelled": return "취소됨"
+        default: return "저장할 YouTube 영상을 먼저 열어 주세요."
+        }
+    }
+    init() {
+        reloadFiles()
+        observer = VideoExports.shared.watch { [weak self] json in
+            guard let data = json.data(using: .utf8),
+                  let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.phase = value["phase"] as? String ?? "idle"
+                self.title = value["title"] as? String ?? ""
+                self.progress = value["progress"] as? Double ?? 0
+                self.message = value["message"] as? String ?? ""
+                if self.phase == "completed" { self.reloadFiles() }
+            }
+        }
+    }
+    private func reloadFiles() {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        saved = ((try? FileManager.default.contentsOfDirectory(at: documents.appendingPathComponent("Voryve Videos"),
+            includingPropertiesForKeys: [.creationDateKey])) ?? [])
+            .filter { $0.pathExtension.lowercased() == "mp4" }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+    deinit { observer?.close() }
 }

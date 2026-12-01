@@ -73,8 +73,8 @@ jobs:
         run: |
           mkdir -p dist
           apk=$(find app/build/outputs/apk/prod/release -name '*.apk' | head -1)
-          cp "$apk" dist/Voryve-1.0.0-rc.4-android-arm64-unsigned.apk
-          python3 tools/verify_distribution.py android dist/Voryve-1.0.0-rc.4-android-arm64-unsigned.apk
+          cp "$apk" dist/Voryve-1.0.0-rc.5-android-arm64-unsigned.apk
+          python3 tools/verify_distribution.py android dist/Voryve-1.0.0-rc.5-android-arm64-unsigned.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -3
       - uses: actions/upload-artifact@v4
         with:
@@ -122,13 +122,13 @@ jobs:
           Copy-Item -Path build/video-helper/win-unpacked/* -Destination desktopApp/packaging/resources/common/video-helper -Recurse
           Copy-Item -LiteralPath LICENSE -Destination desktopApp/packaging/resources/common/LICENSE
       - name: Test and compile native music application
-        run: gradle :desktopUi:jvmTest :desktopApp:test :desktopApp:createDistributable "-Playa.version=1.0.0-rc.4" --no-daemon --console=plain
+        run: gradle :desktopUi:jvmTest :desktopApp:test :desktopApp:createDistributable "-Playa.version=1.0.0-rc.5" --no-daemon --console=plain
       - name: Package and verify portable app
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path desktopApp/build/compose/binaries/main/app/Voryve -DestinationPath dist/Voryve-1.0.0-rc.4-Windows.zip
-          python tools/verify_distribution.py windows dist/Voryve-1.0.0-rc.4-Windows.zip
+          pwsh tools/package_windows.ps1 -Version 1.0.0-rc.5
+          python tools/verify_distribution.py windows dist/Voryve-1.0.0-rc.5-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: quietscroll-windows

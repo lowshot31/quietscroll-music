@@ -3349,6 +3349,14 @@ private fun LayaApp(
                                     }
                                 },
                                 onItemLongPress = onShelfLongPress,
+                                onAppLanguage = { showAppLanguage = true },
+                                chartLanguage = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].toLanguageTag(),
+                                chartCountry = AppSettings.regionalChartCountry.value,
+                                onChartCountryChange = AppSettings::setRegionalChartCountry,
+                                onChartTrack = { track ->
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.searchFor(track.artist + " " + track.title)
+                                },
                                 onRetry = viewModel::loadHome,
                                 refreshing = MainViewModel.Feed.HOME in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },

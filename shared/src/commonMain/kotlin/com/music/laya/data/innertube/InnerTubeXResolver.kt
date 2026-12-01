@@ -350,6 +350,31 @@ object InnerTubeXResolver {
         )
     }
 
+    class VideoDownloadPlan(
+        val videoId: String, val videoUrl: String, val audioUrl: String,
+        val headers: Map<String, String>, val width: Int, val height: Int,
+    )
+
+    /** Resolve both original streams together. Platforms copy packets into MP4 without re-encoding. */
+    suspend fun extractForVideoDownload(videoId: String, maxHeight: Int = 720): VideoDownloadPlan {
+        warmup?.join()
+        innerTube.cookie = Innertube.cookie
+        innerTube.visitorData = Innertube.ensureVisitorData()
+        innerTube.locale = YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage)
+        val stream = extractor.extract(
+            videoId = videoId,
+            hints = ContentHints(wantVideo = true, maxVideoHeight = maxHeight)
+                .withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true),
+            excludedClients = excludedFor(videoId), audioQuality = AudioQuality.MP4,
+            clientPlaybackNonce = generateClientPlaybackNonce(),
+        ) ?: error("No downloadable video")
+        val video = stream.videoUrl ?: error("No downloadable video")
+        check(stream.videoMimeType.orEmpty().contains("mp4")) { "Compatible MP4 video unavailable" }
+        check(stream.mimeType.orEmpty().contains("mp4")) { "Compatible audio unavailable" }
+        return VideoDownloadPlan(videoId, video, stream.audioUrl, stream.headers,
+            stream.videoWidth ?: 0, stream.videoHeight ?: 0)
+    }
+
     /**
      * The HLS master playlist the visionOS client offers for [videoId]: what Apple's own player is
      * made for — it starts at once, seeks without reading the file through, and picks its height

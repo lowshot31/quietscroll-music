@@ -21,6 +21,7 @@ object DesktopStrings {
     val available: List<DesktopLanguage> = listOf(
         DesktopLanguage("", "System default"),
         DesktopLanguage("en", "English"),
+        DesktopLanguage("ko", "한국어"),
         DesktopLanguage("de", "Deutsch"),
         DesktopLanguage("es", "Español"),
         DesktopLanguage("fr", "Français"),

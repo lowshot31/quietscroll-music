@@ -3973,6 +3973,8 @@ fun LayaDesktopApp() {
                                 )
                             }
                         }
+
+                    }
                         val message by DesktopPlayerHost.messages.collectAsState()
                         LaunchedEffect(message) {
                             if (message != null) {
@@ -3981,6 +3983,7 @@ fun LayaDesktopApp() {
                             }
                         }
                         message?.let { text ->
+                            Box(Modifier.fillMaxSize()) {
                             Text(
                                 text = text,
                                 color = Color.White,
@@ -3993,7 +3996,7 @@ fun LayaDesktopApp() {
                                     .padding(horizontal = 18.dp, vertical = 10.dp),
                             )
                         }
-                    }
+                            }
                     if (overlays.accounts) {
                         DesktopAccountSelector(
                             accounts = accounts,
@@ -4558,6 +4561,21 @@ fun LayaDesktopApp() {
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentsLoading,
                             leadHero = false,
+                            chartLanguage = DesktopStrings.resolvedTag(),
+                            chartCountry = persistence.string("chart_country", "kr"),
+                            onChartCountryChange = { persistence.saveString("chart_country", it) },
+                            onChartTrack = { track -> editQuery(track.artist + " " + track.title); search() },
+                            startContent = {
+                                DesktopHomeStart(
+                                    signedIn = youtubeSignedIn,
+                                    onSearch = { term -> editQuery(term); search() },
+                                    onSignIn = { overlays.accounts = true },
+                                )
+                            },
+                            emptyContent = {
+                                DesktopHomeEmpty(onRetry = ::loadHome,
+                                    onLibrary = { selectDestination(DesktopDestination.LIBRARY) })
+                            },
                         )
                         destination == DesktopDestination.EXPLORE && selectedMoodGenre != null -> Column(Modifier.fillMaxSize()) {
                             MoodGenrePlaylistsScreen(
