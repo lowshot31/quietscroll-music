@@ -45,6 +45,7 @@ internal fun DesktopHomeStart(signedIn: Boolean, onSearch: (String) -> Unit, onS
     val launch by DesktopVideoMode.state.collectAsState()
     val starting = launch is VideoLaunchState.Starting
     val ink = MaterialTheme.colorScheme.onBackground
+    key(appLanguage) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -140,6 +141,7 @@ internal fun DesktopHomeStart(signedIn: Boolean, onSearch: (String) -> Unit, onS
                 SuggestionChip(onClick = { onSearch(term) }, label = { Text(term) })
             }
         }
+    }
     }
 }
 

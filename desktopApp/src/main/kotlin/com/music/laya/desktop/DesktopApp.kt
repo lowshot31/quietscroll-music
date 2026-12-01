@@ -530,6 +530,8 @@ private enum class DesktopRepeatMode {
 
 @Composable
 fun LayaDesktopApp() {
+    val selectedUiLanguage by DesktopStrings.language.collectAsState()
+    val uiLanguage = selectedUiLanguage.ifBlank { DesktopStrings.resolvedTag() }
     val scope = rememberCoroutineScope()
     // Filled once the audio engine exists. Local playback helpers use this single hook so every
     // transport and queue gesture reaches Listen Together without duplicating protocol logic.
@@ -4564,7 +4566,7 @@ fun LayaDesktopApp() {
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentsLoading,
                             leadHero = false,
-                            chartLanguage = DesktopStrings.resolvedTag(),
+                            chartLanguage = uiLanguage,
                             chartCountry = persistence.string("chart_country", "kr"),
                             onChartCountryChange = { persistence.saveString("chart_country", it) },
                             onChartTrack = { track -> editQuery(track.artist + " " + track.title); search() },
