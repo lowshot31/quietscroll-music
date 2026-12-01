@@ -39,6 +39,8 @@ Android 영상 화면도 음악의 Modifier.liquidGlass·glassBarTint·테마 �
 
 iOS 26 이상에서는 UIBackgroundExtensionView로 기존 WKWebView 뒤의 배경을 컨트롤 아래까지 연장하고 네이티브 glassEffect를 사용합니다. 이전 버전은 시스템 material을 사용합니다. Android와 같은 치수의 리모컨과 아이콘을 적용했습니다. Windows도 조작 줄과 아이콘 치수를 맞췄으며 기존 CSS backdrop-filter를 사용합니다. Windows의 별도 웹 콘텐츠 합성 경계까지 모바일과 같은 굴절 효과라고 주장하지 않습니다.
 
+<img src="images/video-comparison-rc4.jpg" width="1100" alt="음악 기준 화면과 수정 전후의 실제 쇼츠 화면">
+
 ### 실제 Android 검증
 
 무음으로 실제 YouTube 쇼츠를 재생한 계측 검사에서 영상 길이와 증가하는 재생 위치, 글라스 배경 프레임을 확인했습니다. 리모컨 실측은 96dp이고 음표 아이콘은 25dp입니다. 일시정지 안정화 후 1.2초 동안 배경 추가 갱신은 0회였습니다. 라이트 전환·가로 회전·몰입 모드 진입과 복귀도 검사했습니다.
