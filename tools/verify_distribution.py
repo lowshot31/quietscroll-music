@@ -26,7 +26,20 @@ def verify(path, platform):
             info = next(n for n in names if n.startswith("Payload/") and n.count("/") == 2 and n.endswith("/Info.plist"))
             prefix = info.removesuffix("Info.plist")
             metadata = plistlib.loads(archive.read(info))
+            brand = json.loads((ROOT / "assets/brand/brand.json").read_text(encoding="utf-8"))
             assert metadata["CFBundleIdentifier"] == "com.personal.quietscroll"
+            assert metadata["CFBundleDisplayName"] == brand["displayName"]
+            assert "voryve" in [scheme for item in metadata.get("CFBundleURLTypes", []) for scheme in item.get("CFBundleURLSchemes", [])]
+            extension = prefix + "PlugIns/VoryveBrowserExtension.appex/"
+            ext_info = plistlib.loads(archive.read(extension + "Info.plist"))
+            assert ext_info["CFBundleIdentifier"] == "com.personal.quietscroll.browserconnection"
+            assert ext_info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.Safari.web-extension"
+            ext_manifest_name = next(n for n in names if n.startswith(extension) and n.endswith("/manifest.json"))
+            ext_manifest = json.loads(archive.read(ext_manifest_name))
+            assert "nativeMessaging" in ext_manifest["permissions"]
+            assert "<all_urls>" not in str(ext_manifest)
+            for resource in ["protocol.js", "transport.js", "platform.js", "popup.html"]:
+                assert any(n.startswith(extension) and n.endswith("/" + resource) for n in names), resource
             assert "audio" in metadata.get("UIBackgroundModes", [])
             assert metadata["CFBundleShortVersionString"] == "1.0.0"
             assert not any(n.endswith("embedded.mobileprovision") for n in names), "Unexpected account provisioning profile"
@@ -43,7 +56,8 @@ def verify(path, platform):
                 member = next(n for n in original_names if n.endswith("/video-helper/resources/video/" + name))
                 assert hashlib.sha256(archive.read(original_names[member])).hexdigest() == digest, member
             names = [n.replace("\\", "/") for n in names]
-            assert any(n.endswith("/QuietScroll.exe") for n in names), "Missing native music launcher"
+            brand = json.loads((ROOT / "assets/brand/brand.json").read_text(encoding="utf-8"))
+            assert any(n.endswith("/" + brand["desktopPackageName"] + ".exe") for n in names), "Missing native music launcher"
             assert any(n.endswith("/video-helper/QuietScrollVideo.exe") for n in names), "Missing on-demand video runtime"
             assert any("/runtime/" in n and n.endswith("/java.dll") for n in names), "Missing bundled Java runtime"
             assert any(n.endswith("LICENSE") or n.endswith("LICENSE.txt") for n in names), "Missing license"

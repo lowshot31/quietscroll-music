@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -63,13 +64,19 @@
         android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/quietscroll_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@drawable/quietscroll_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.Laya"
         tools:targetApi="34">
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.videoexports"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/video_export_paths" />
+        </provider>
+
 
         <!--
           One UI 7+ only routes an app's ongoing notification to Live
@@ -148,6 +155,13 @@
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Theme.Laya">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="voryve" android:host="browser-login" />
+                <data android:scheme="voryve" android:host="browser-login-help" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <!--
@@ -282,7 +296,7 @@
             android:name=".LauncherDefault"
             android:enabled="true"
             android:exported="true"
-            android:icon="@drawable/quietscroll_launcher"
+            android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
@@ -581,11 +595,11 @@
                 android:resource="@xml/widget_media_library" />
         </receiver>
 
-        <receiver android:name=".widget.ColorMediaWidgetSquare" android:exported="false" android:label="Laya Color 2×2">
+        <receiver android:name=".widget.ColorMediaWidgetSquare" android:exported="false" android:label="Voryve Color 2×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_color_square" />
         </receiver>
-        <receiver android:name=".widget.ColorMediaWidgetWide" android:exported="false" android:label="Laya Color 4×2">
+        <receiver android:name=".widget.ColorMediaWidgetWide" android:exported="false" android:label="Voryve Color 4×2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_color_wide" />
         </receiver>
@@ -624,6 +638,7 @@
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.music.laya.playback.cast.CastOptionsProvider" />
         <activity android:name="com.personal.quietscroll.QuietScrollVideoActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <service android:name="com.music.laya.download.VideoExportService" android:exported="false" android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>

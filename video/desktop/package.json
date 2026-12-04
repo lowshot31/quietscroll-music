@@ -24,6 +24,8 @@
       "main.cjs",
       "preload.cjs",
       "index.html",
+      "chrome.css",
+      "chrome.js",
       "package.json"
     ],
     "extraResources": [
@@ -35,14 +37,20 @@
         "from": ".",
         "to": "ui",
         "filter": [
-          "index.html"
+          "index.html",
+          "chrome.css",
+          "chrome.js",
+          "voryve-mark.png",
+          "voryve-icon.png",
+          "player-design.css"
         ]
       }
     ],
     "win": {
       "target": "dir",
       "signExecutable": false,
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "icon": "../../desktopApp/packaging/icons/AppIcon.ico"
     }
   }
 }

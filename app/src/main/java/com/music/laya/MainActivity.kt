@@ -375,11 +375,12 @@ class MainActivity : AppCompatActivity() {
         com.music.laya.ui.player.VideoPictureInPicture.attach(this)
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time LayaApp first reads it.
-        PlayerDeepLink.consume(intent)
-        JamInviteLink.consume(intent)
-        // Likewise for a link tapped or shared from another app — see [MusicLink].
-        MusicLink.consume(intent)
-        com.music.laya.recognition.RecognitionLink.consume(intent)
+        if (!com.music.laya.auth.BrowserLogin.consume(this, intent)) {
+            PlayerDeepLink.consume(intent)
+            JamInviteLink.consume(intent)
+            MusicLink.consume(intent)
+            com.music.laya.recognition.RecognitionLink.consume(intent)
+        }
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val systemFont by AppSettings.systemFont.collectAsStateWithLifecycle()
@@ -489,6 +490,7 @@ class MainActivity : AppCompatActivity() {
         // Replaces what getIntent() returns, so the extra this consumes is the
         // one that just arrived and not the one the task was started with.
         setIntent(intent)
+        if (com.music.laya.auth.BrowserLogin.consume(this, intent)) return
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
@@ -597,6 +599,16 @@ private fun LayaApp(
      * signing in, or picking a channel in YouTube Music's own Accounts list.
      */
     var webSession by remember { mutableStateOf<WebSessionMode?>(null) }
+    val browserLoginNotice by com.music.laya.auth.BrowserLogin.notice.collectAsStateWithLifecycle()
+    LaunchedEffect(browserLoginNotice?.state) {
+        val received = browserLoginNotice ?: return@LaunchedEffect
+        com.music.laya.auth.BrowserLogin.notice.value = null
+        if (received.destination == com.music.laya.auth.BrowserLoginEnvelope.Destination.music) {
+            webSession = WebSessionMode.SIGN_IN
+        } else {
+            com.personal.quietscroll.QuietScrollVideoMode.open()
+        }
+    }
     // Replay: the page (a route on the back stack — see [AppNavigator]), the
     // stories over it, and the share sheet over those. Closing one has to
     // reveal what it was opened from.
@@ -3337,6 +3349,14 @@ private fun LayaApp(
                                     }
                                 },
                                 onItemLongPress = onShelfLongPress,
+                                onAppLanguage = { showAppLanguage = true },
+                                chartLanguage = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].toLanguageTag(),
+                                chartCountry = AppSettings.regionalChartCountry.value,
+                                onChartCountryChange = AppSettings::setRegionalChartCountry,
+                                onChartTrack = { track ->
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.searchFor(track.artist + " " + track.title)
+                                },
                                 onRetry = viewModel::loadHome,
                                 refreshing = MainViewModel.Feed.HOME in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },

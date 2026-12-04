@@ -11,13 +11,15 @@ done
 codesign --force --sign - --timestamp=none --generate-entitlement-der \
   --entitlements iosApp/LayaWidgets/LayaWidgets.entitlements "$APP/PlugIns/LayaWidgets.appex"
 codesign --force --sign - --timestamp=none --generate-entitlement-der \
+  --entitlements iosApp/VoryveBrowserExtension/VoryveBrowserExtension.entitlements "$APP/PlugIns/VoryveBrowserExtension.appex"
+codesign --force --sign - --timestamp=none --generate-entitlement-der \
   --entitlements iosApp/iosApp/iosApp.entitlements "$APP"
 codesign --verify --deep --strict "$APP"
 # A new staging directory makes retries independent of an interrupted archive.
 stage="$(mktemp -d "$(pwd)/build/ipa.XXXXXX")"
 mkdir -p "$stage/Payload" dist
 cp -R "$APP" "$stage/Payload/"
-output="$(pwd)/dist/QuietScroll-1.0.0-rc.1-iOS.ipa"
+output="$(pwd)/dist/Voryve-1.0.0-rc.5-iOS.ipa"
 rm -f "$output"
 (cd "$stage" && zip -qry "$output" Payload)
 python3 tools/verify_distribution.py ios "$output"

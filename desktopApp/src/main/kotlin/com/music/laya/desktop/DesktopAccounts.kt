@@ -41,7 +41,12 @@ data class DesktopGoogleAccount(
 )
 
 /** Every Google login this app is holding, and which channel it is acting as. */
+internal enum class AccountConnection { GUEST, CHECKING, CONNECTED, UNVERIFIED, EXPIRED }
+
 internal object DesktopAccounts {
+    private val connectionState = kotlinx.coroutines.flow.MutableStateFlow(AccountConnection.GUEST)
+    val connection: kotlinx.coroutines.flow.StateFlow<AccountConnection> = connectionState
+
 
     private const val KEY_ACCOUNTS = "google_accounts_v1"
     private const val KEY_ACTIVE_ACCOUNT = "active_google_account_v1"
@@ -82,26 +87,33 @@ internal object DesktopAccounts {
 
     /** Uses the stored account; an expired login requires an explicit sign-in. */
     suspend fun activate(): DesktopYouTubeAuth.Session? {
-        val account = active() ?: run {
+        val account = active()
+        if (account == null) {
+            connectionState.value = AccountConnection.GUEST
             DesktopYouTubeAuth.adopt(null)
             return null
         }
         val profile = activeProfile()
         val stored = sessionFor(account, profile)
         if (stored == null) {
-            DesktopTrackLog.log("account '${account.email.ifBlank { account.name }}' has no stored credential any more")
+            connectionState.value = AccountConnection.EXPIRED
             DesktopYouTubeAuth.adopt(null)
             return null
         }
-        DesktopYouTubeSession.adoptSessionScope(stored.cookie)?.let { live ->
-            val session = healedIdentity(account, profile, stored, live)
-            DesktopYouTubeAuth.adopt(session)
-            return session
+        connectionState.value = AccountConnection.CHECKING
+        return when (val result = DesktopYouTubeSession.checkSessionScope(stored.cookie, stored.authUser)) {
+            is DesktopYouTubeSession.ScopeResult.Connected -> {
+                healedIdentity(account, profile, stored, result.session).also {
+                    DesktopYouTubeAuth.adopt(it); connectionState.value = AccountConnection.CONNECTED
+                }
+            }
+            DesktopYouTubeSession.ScopeResult.SignedOut -> {
+                DesktopYouTubeAuth.adopt(null); connectionState.value = AccountConnection.EXPIRED; null
+            }
+            DesktopYouTubeSession.ScopeResult.Unavailable -> {
+                DesktopYouTubeAuth.adopt(stored); connectionState.value = AccountConnection.UNVERIFIED; stored
+            }
         }
-
-        DesktopTrackLog.log("the stored session has expired; sign in again from Accounts")
-        DesktopYouTubeAuth.adopt(null)
-        return null
     }
 
     /**
@@ -183,11 +195,13 @@ internal object DesktopAccounts {
     fun applyActive(): DesktopYouTubeAuth.Session? {
         val account = active()
         if (account == null) {
+            connectionState.value = AccountConnection.GUEST
             DesktopYouTubeAuth.adopt(null)
             return null
         }
         val session = sessionFor(account, activeProfile())
         DesktopYouTubeAuth.adopt(session)
+        connectionState.value = if (session == null) AccountConnection.EXPIRED else AccountConnection.CONNECTED
         if (session == null) {
             DesktopTrackLog.log("account '${account.email.ifBlank { account.name }}' has no stored credential any more")
         }

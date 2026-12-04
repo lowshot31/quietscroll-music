@@ -56,6 +56,7 @@ fun MainViewController(
     openVideo: () -> Unit,
 ): UIViewController {
     QuietScrollVideoMode.open = openVideo
+    com.music.laya.download.VideoExports.install(IosVideoExportHost)
     // Not NSLog: Kotlin strings passed through its C varargs crash (EXC_BAD_ACCESS).
     DebugLog.sink = DebugLog.Sink { level, tag, message, error -> println("$tag/$level: $message ${error ?: ""}") }
     TrackLog.echo = { level, tag, message, error -> println("$tag/$level: $message ${error ?: ""}") }

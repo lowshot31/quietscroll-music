@@ -85,5 +85,7 @@ def configure():
 
 
 if __name__ == "__main__":
+    if (ROOT / "assets/brand/brand.json").exists():
+        raise SystemExit("Upstream bootstrap is already applied. Use tools/apply_brand.py for the current product.")
     configure()
     print("QuietScroll product patch applied")

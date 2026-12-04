@@ -530,6 +530,8 @@ private enum class DesktopRepeatMode {
 
 @Composable
 fun LayaDesktopApp() {
+    val selectedUiLanguage by DesktopStrings.language.collectAsState()
+    val uiLanguage = selectedUiLanguage.ifBlank { DesktopStrings.resolvedTag() }
     val scope = rememberCoroutineScope()
     // Filled once the audio engine exists. Local playback helpers use this single hook so every
     // transport and queue gesture reaches Listen Together without duplicating protocol logic.
@@ -556,7 +558,7 @@ fun LayaDesktopApp() {
             title = { Text(DesktopStrings["d_update_available", "Update available"]) },
             text = {
                 UpdateNotes(
-                    "Laya ${update.version} is out — you have ${DesktopUpdateChecker.currentVersion}.",
+                    "Voryve ${update.version} is out — you have ${DesktopUpdateChecker.currentVersion}.",
                     update.notes,
                 )
             },
@@ -989,6 +991,9 @@ fun LayaDesktopApp() {
             accounts = withContext(Dispatchers.IO) { DesktopAccounts.accounts() }
             activeAccountId = DesktopAccounts.activeAccountId()
             activeProfileId = DesktopAccounts.activeProfileId()
+            youtubeSignedIn = DesktopYouTubeAuth.isSignedIn
+            sessionSettled = true
+            sessionRevision++
             overlays.signIn = false
             overlays.accounts = false
         } finally {
@@ -2787,13 +2792,14 @@ fun LayaDesktopApp() {
         }
         val generation = ++homeGeneration
         val signedIn = DesktopYouTubeAuth.isSignedIn
-        homeIdentity = "$signedIn/${DesktopAccounts.activeAccountId()}"
+        homeIdentity = listOf(signedIn, activeAccountId, activeProfileId, sessionRevision).joinToString("/")
         homeState = UiState.Loading
         homeContinuation = null
         homeSeenTitles.clear()
         homeLoadingMore = false
         homeRecentsLoading = signedIn
         scope.launch {
+            kotlinx.coroutines.coroutineScope {
             launch {
                 DesktopSearchClient.home().fold(
                     onSuccess = { feed ->
@@ -2826,6 +2832,8 @@ fun LayaDesktopApp() {
                     }
                 }
             }
+            }
+            if (generation == homeGeneration && homeState is UiState.Loading) homeState = UiState.Success(emptyList())
         }
     }
 
@@ -2924,7 +2932,7 @@ fun LayaDesktopApp() {
             title = { Text(DesktopStrings["d_update_ready", "Update ready"]) },
             text = {
                 UpdateNotes(
-                    "Laya ${ready.version} is downloaded — you have ${DesktopUpdateChecker.currentVersion}. " +
+                    "Voryve ${ready.version} is downloaded — you have ${DesktopUpdateChecker.currentVersion}. " +
                         "Restart to install it; it takes a few seconds.",
                     ready.notes,
                 )
@@ -2968,14 +2976,14 @@ fun LayaDesktopApp() {
             downloads = onDisk
             persistence.saveDownloads(onDisk)
         }
-        loadHome()
     }
 
     // The feed is the account's: signing in, out or across to another channel is a different Home,
     // and Recently Played only exists with an account behind it.
-    LaunchedEffect(youtubeSignedIn, activeAccountId) {
-        val identity = "${DesktopYouTubeAuth.isSignedIn}/${DesktopAccounts.activeAccountId()}"
-        if (homeIdentity != null && identity != homeIdentity) loadHome()
+    LaunchedEffect(youtubeSignedIn, activeAccountId, activeProfileId, sessionSettled, sessionRevision) {
+        if (!sessionSettled) return@LaunchedEffect
+        val identity = listOf(DesktopYouTubeAuth.isSignedIn, activeAccountId, activeProfileId, sessionRevision).joinToString("/")
+        if (homeIdentity == null || identity != homeIdentity) loadHome()
     }
 
     // The mark on a downloaded row, for the shared pages.
@@ -3970,6 +3978,8 @@ fun LayaDesktopApp() {
                                 )
                             }
                         }
+
+                    }
                         val message by DesktopPlayerHost.messages.collectAsState()
                         LaunchedEffect(message) {
                             if (message != null) {
@@ -3978,6 +3988,7 @@ fun LayaDesktopApp() {
                             }
                         }
                         message?.let { text ->
+                            Box(Modifier.fillMaxSize()) {
                             Text(
                                 text = text,
                                 color = Color.White,
@@ -3990,7 +4001,7 @@ fun LayaDesktopApp() {
                                     .padding(horizontal = 18.dp, vertical = 10.dp),
                             )
                         }
-                    }
+                            }
                     if (overlays.accounts) {
                         DesktopAccountSelector(
                             accounts = accounts,
@@ -4555,6 +4566,28 @@ fun LayaDesktopApp() {
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentsLoading,
                             leadHero = false,
+                            chartLanguage = uiLanguage,
+                            chartCountry = persistence.string("chart_country", "kr"),
+                            onChartCountryChange = { persistence.saveString("chart_country", it) },
+                            onChartTrack = { track -> editQuery(track.artist + " " + track.title); search() },
+                            startContent = {
+                                DesktopHomeStart(
+                                    signedIn = youtubeSignedIn || !sessionSettled,
+                                    onSearch = { term -> editQuery(term); search() },
+                                    onSignIn = { overlays.accounts = true },
+                                )
+                            },
+                            emptyContent = {
+                                DesktopHomeEmpty(onRetry = {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { DesktopAccounts.activate() }
+                                        youtubeSignedIn = DesktopYouTubeAuth.isSignedIn
+                                        sessionRevision++
+                                        loadHome()
+                                    }
+                                },
+                                    onLibrary = { selectDestination(DesktopDestination.LIBRARY) })
+                            },
                         )
                         destination == DesktopDestination.EXPLORE && selectedMoodGenre != null -> Column(Modifier.fillMaxSize()) {
                             MoodGenrePlaylistsScreen(
@@ -4866,7 +4899,7 @@ private fun DesktopTopBar(
                 // The mark leads the player's own controls, now that the sidebar runs to the top.
                 Image(
                     painter = painterResource(Res.drawable.logo_mark),
-                    contentDescription = "Laya",
+                    contentDescription = "Voryve",
                     modifier = Modifier.size(width = 14.dp, height = 18.dp),
                 )
                 Spacer(Modifier.width(14.dp))

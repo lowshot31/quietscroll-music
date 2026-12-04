@@ -31,6 +31,7 @@ import org.jetbrains.compose.resources.painterResource
 fun main() {
     // Before any WebView exists, so the sign-in window can start over with an empty jar.
     DesktopWebCookies.install()
+    com.music.laya.download.VideoExports.install(DesktopVideoExportHost)
     DesktopLossless.install()
     DesktopWindowVisibility.install()
     // The player is the phone's, from the shared UI module; this is what it reads underneath.
@@ -98,7 +99,7 @@ private fun desktopMain() = application {
     Window(
         onCloseRequest = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
         visible = visible,
-        title = "QuietScroll",
+        title = "Voryve",
         icon = painterResource(Res.drawable.logo),
         state = state,
         // No system title bar on Windows, where the application draws its own instead — see
@@ -145,7 +146,7 @@ private fun desktopMain() = application {
                 openingSize.width.value.roundToInt(),
                 openingSize.height.value.roundToInt(),
             )
-            if (DesktopPlatform.isWindows && DesktopWindowsFrame.install("QuietScroll")) {
+            if (DesktopPlatform.isWindows && DesktopWindowsFrame.install("Voryve")) {
                 DesktopWindowBackdrop.apply()
             } else if (DesktopPlatform.isMac && DesktopMacFrame.install(composeWindow)) {
                 DesktopWindowBackdrop.apply()

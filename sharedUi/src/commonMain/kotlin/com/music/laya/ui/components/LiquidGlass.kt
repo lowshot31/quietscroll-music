@@ -9,6 +9,8 @@
  */
 package com.music.laya.ui.components
 
+import com.music.laya.design.PlayerDesign
+
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,7 +68,7 @@ private const val BLUR_RADIUS_DP = 8f
 private const val LENS_HEIGHT = 0.5f
 private const val LENS_AMOUNT = 0.5f
 private const val LENS_MAX_DP = 48f
-private const val SURFACE_OPACITY = 0.4f
+private const val SURFACE_OPACITY = PlayerDesign.SURFACE_OPACITY
 
 /**
  * Resolution fraction the glass surface records and processes its backdrop at.
@@ -133,10 +135,10 @@ fun glassBarTint(): Color? =
     if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) null else Color.White.copy(alpha = DARK_BAR_OPACITY)
 
 /** How white the nav bar's glass is in dark theme — see [glassBarTint]. */
-private const val DARK_BAR_OPACITY = 0.09f
+private const val DARK_BAR_OPACITY = PlayerDesign.BAR_OPACITY
 
 /** The selected tab's pill in dark theme, a step whiter than the bar. */
-private const val DARK_INDICATOR_OPACITY = 0.14f
+private const val DARK_INDICATOR_OPACITY = PlayerDesign.SELECTED_OPACITY
 
 /**
  * A lightweight visual match for liquid glass over a stable background.

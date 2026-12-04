@@ -41,6 +41,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.music.laya.data.settings.AppSettings
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,6 +57,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -144,9 +148,22 @@ fun HomeScreen(
     leadHero: Boolean = true,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
+    onAppLanguage: (() -> Unit)? = null,
+    chartLanguage: String = "en",
+    chartCountry: String = "kr",
+    onChartCountryChange: (String) -> Unit = {},
+    onChartTrack: ((com.music.laya.data.ChartTrack) -> Unit)? = null,
     customizeSections: Boolean = false,
     playlistProfile: String? = null,
 ) {
+    var downloadSettingsOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (downloadSettingsOpen) {
+        val enabled by AppSettings.downloadLyricsEnabled.collectAsStateWithLifecycle()
+        val selected by AppSettings.downloadLyricsLanguage.collectAsStateWithLifecycle()
+        com.music.laya.ui.components.DownloadLyricsSettingsDialog(chartLanguage, enabled, selected,
+            AppSettings::setDownloadLyricsEnabled, AppSettings::setDownloadLyricsLanguage,
+            { downloadSettingsOpen = false })
+    }
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     val layout = if (customizeSections) HomeLayoutPreferences.layout.collectAsStateWithLifecycle().value else null
     val feed = (state as? UiState.Success)?.data.orEmpty()
@@ -183,6 +200,13 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(Res.string.quietscroll_mode_music), style = MaterialTheme.typography.titleMedium)
+                        if (onAppLanguage != null) androidx.compose.material3.IconButton(onClick = onAppLanguage) {
+                            Icon(Icons.Rounded.Language, if (chartLanguage.startsWith("ko")) "앱 언어" else "App language")
+                        }
+                        androidx.compose.material3.IconButton(onClick = { downloadSettingsOpen = true }) {
+                            Icon(Icons.Rounded.Download, if (chartLanguage.startsWith("ko")) "다운로드 가사 설정" else "Download lyrics settings")
+                        }
+
                         androidx.compose.material3.FilledTonalButton(onClick = { AppUi.host.openVideos() }) {
                             Text(stringResource(Res.string.quietscroll_mode_videos))
                         }
@@ -192,6 +216,12 @@ fun HomeScreen(
             if (!signedIn && onSignIn != null) {
                 item {
                     SignInBanner(onSignIn = onSignIn, modifier = Modifier.padding(bottom = 8.dp), onProxy = onProxy, proxyLabel = proxyLabel)
+                }
+            }
+            if (onChartTrack != null) {
+                item(key = "regional-charts") {
+                    com.music.laya.ui.components.RegionalChartSection(chartLanguage, chartCountry,
+                        onChartCountryChange, onChartTrack)
                 }
             }
             when (state) {
@@ -239,6 +269,10 @@ fun HomeScreen(
                         },
                     )
                     if (loadingMore) feedMoreSkeleton()
+                    else if (shelves.isEmpty() && !recentlyPlayedLoading) {
+                        item { MessageState(stringResource(Res.string.home_no_recommendations),
+                            actionLabel = stringResource(Res.string.retry), onAction = onRetry) }
+                    }
                 }
             }
         }

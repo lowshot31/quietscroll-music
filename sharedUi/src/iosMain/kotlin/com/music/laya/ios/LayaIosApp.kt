@@ -301,6 +301,11 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
     val homePlaylistProfile = googleAccounts.firstOrNull { signedIn && it.id == activeGoogleAccountId }
         ?.let { "${it.id}:${it.activeProfile?.id.orEmpty()}" }
     var showLogin by remember { mutableStateOf(false) }
+    val browserConnectionRevision by IosBrowserConnection.revision.collectAsState()
+    LaunchedEffect(browserConnectionRevision) {
+        if(IosBrowserConnection.consumeMusicNotice())showLogin=true
+    }
+
     var showLanguage by remember { mutableStateOf(false) }
     var loginGate by remember { mutableStateOf(false) }
     // The source being verified, and its row: closed without a session, the switch goes back off.
@@ -341,6 +346,7 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
         home = UiState.Success(homeShelves.toList())
     }
     suspend fun loadHome() = coroutineScope {
+        home = UiState.Loading
         homeShelves.clear(); homeSeen.clear(); homeContinuation = null; homePaging = false
         recentsLoading = signedIn
         homePending = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
@@ -349,6 +355,7 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
                 .onSuccess { homeContinuation = it.continuation; publishHome(it.shelves) }
                 .onFailure { if (home !is UiState.Success) home = UiState.Error(friendly(it)) }
             homePending--
+            if (homePending == 0 && home is UiState.Loading) home = UiState.Success(emptyList())
         }
         if (signedIn) launch {
             YtMusicRepository.homeRecentlyPlayed().onSuccess { shelf -> shelf?.let { publishHome(listOf(it), prepend = true) } }
@@ -358,6 +365,7 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
             launch {
                 YtMusicRepository.homeSupplement(id).onSuccess { publishHome(it) }
                 homePending--
+            if (homePending == 0 && home is UiState.Loading) home = UiState.Success(emptyList())
             }
         }
     }
@@ -794,6 +802,10 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
             val sources = if (all) lyricsSourceSet.takeIf { syncedLyrics }.orEmpty() else setOf(s!!)
             // Switched off (or every source unticked): nothing to look up, as MainViewModel.loadLyrics.
             if (sources.isEmpty()) { lyrics = null; lyricsSource = null; lyricsChecked = true; return@launch }
+            if (all) IosDownloads.lyrics(sg.videoId)?.let {
+                lyrics = it; lyricsSource = null; lyricsChecked = true
+                return@launch
+            }
             val found = LyricsRepository.lyrics(
                 sg.videoId, sg.title, sg.artist, player.durationMs, sg.albumName, sources,
                 if (all) AppSettings.lyricsSourceOrder.value else listOf(s!!), all && AppSettings.prioritizeSyllableSync.value,
@@ -1217,6 +1229,11 @@ fun LayaIosApp(engine: AudioEngine, onStatusBarLight: (Boolean) -> Unit = {}) {
                                     }
                                 },
                                 onItemLongPress = { it.toSong()?.let { s -> menuSong = s } },
+                                onAppLanguage = { showLanguage = true },
+                                chartLanguage = com.music.laya.data.settings.IosCustomization.language.value,
+                                chartCountry = AppSettings.regionalChartCountry.value,
+                                onChartCountryChange = AppSettings::setRegionalChartCountry,
+                                onChartTrack = { track -> tab = 3; searchFor(track.artist + " " + track.title) },
                                 onRetry = { scope.launch { home = UiState.Loading; loadHome() } },
                                 refreshing = false,
                                 onRefresh = { scope.launch { loadHome() } },

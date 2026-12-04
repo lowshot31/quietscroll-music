@@ -1706,6 +1706,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun homeShelfRequestSettled(identity: String?, generation: Long) {
         if (!isCurrentHomeLoad(identity, generation)) return
         _homePendingShelves.value = (_homePendingShelves.value - 1).coerceAtLeast(0)
+        if (_homePendingShelves.value == 0 && _home.value is UiState.Loading) {
+            _home.value = UiState.Success(emptyList())
+        }
     }
 
     private fun isCurrentHomeLoad(identity: String?, generation: Long) =

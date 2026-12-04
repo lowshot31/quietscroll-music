@@ -1,6 +1,13 @@
 package com.personal.quietscroll
 
+import com.music.laya.download.VideoExports
+import com.music.laya.download.VideoExportService
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import android.annotation.SuppressLint
+import com.music.laya.data.settings.AppSettings
+import com.music.laya.data.settings.ThemeMode
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -22,7 +29,7 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 
 /** Native controls with the same playback engine as iOS. No JavascriptInterface. */
-class QuietScrollVideoActivity : Activity() {
+class QuietScrollVideoActivity : androidx.activity.ComponentActivity() {
     private data class Session(var auto: Boolean = false, var speed: Double = 1.0,
         @Volatile var adBlock: Boolean = true, var deadline: Double? = null,
         var delayMs: Int = 0, var clipLimit: Int = 0, var completedClips: Int = 0,
@@ -87,6 +94,7 @@ class QuietScrollVideoActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pauseNativeMusic()
+        if (com.music.laya.BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 && intent.getBooleanExtra("quietscroll_test_muted", false))
             getSharedPreferences("qa", MODE_PRIVATE).edit().putBoolean("music-muted", true).apply()
         sessions.forEach { (key, value) ->
@@ -227,7 +235,7 @@ class QuietScrollVideoActivity : Activity() {
         fields.forEach { (key, value) -> payload.put(key, value ?: JSONObject.NULL) }
         web.evaluateJavascript("globalThis.QuietScrollPlayer?.command($payload)", null)
     }
-    private fun openMusic() { finish() }
+    private fun openMusic() { com.music.laya.auth.BrowserLogin.cancel(this); finish() }
     private fun previous() {
         cancelResume()
         if (state.optBoolean("blocked")) { Toast.makeText(this, "댓글·설명을 닫고 다시 눌러 주세요", Toast.LENGTH_SHORT).show(); return }
@@ -253,6 +261,7 @@ class QuietScrollVideoActivity : Activity() {
             "youtube" -> { chrome.selectTab("youtube"); switchSite("youtube", "https://m.youtube.com/") }
             "shorts" -> { chrome.selectTab("shorts"); switchSite("youtube", "https://m.youtube.com/shorts/") }
             "instagram" -> { chrome.selectTab("instagram"); switchSite("instagram") }
+            "download" -> downloadSheet()
             "menu" -> menu()
             "playback" -> playback()
             "speed" -> speeds()
@@ -262,31 +271,73 @@ class QuietScrollVideoActivity : Activity() {
             else -> command(value)
         }
     }
-    private val lightMode get() = prefs.getBoolean("appearance-light", false)
-    private fun accentHex(): String {
-        val oldTheme = prefs.getString("theme", "feed")
-        return prefs.getString("appearance-accent", prefs.getString("accent-$oldTheme", ""))?.takeIf {
-            it.matches(Regex("#[a-fA-F0-9]{6}"))
-        }.orEmpty()
+    private val lightMode get() = when (AppSettings.themeMode.value) {
+        ThemeMode.LIGHT -> true
+        ThemeMode.DARK -> false
+        ThemeMode.SYSTEM -> resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK != android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
     private fun applyAppearance() {
-        chrome.setAppearance(lightMode, accentHex().takeIf { it.isNotEmpty() }?.let(Color::parseColor))
+        chrome.setAppearance(lightMode)
+        val canvas = (if (lightMode) com.music.laya.design.PlayerDesign.LIGHT_CANVAS else com.music.laya.design.PlayerDesign.DARK_CANVAS).toInt()
+        window.decorView.setBackgroundColor(canvas)
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+        androidx.core.view.WindowInsetsControllerCompat(window, chrome.root).apply {
+            isAppearanceLightStatusBars = lightMode
+            isAppearanceLightNavigationBars = lightMode
+        }
     }
     private fun appearance() {
-        chrome.appearanceSheet(accentHex()) { light, hex ->
-            prefs.edit().putBoolean("appearance-light", light).putString("appearance-accent", hex).apply()
+        chrome.appearanceSheet(AppSettings.themeMode.value) { mode ->
+            AppSettings.setThemeMode(mode)
             applyAppearance()
-            appearance()
+        }
+    }
+    private fun downloadSheet() {
+        chrome.showSheet("동영상 다운로드", "MP4 · 소리 포함 · 최대 720p") { body, dialog ->
+            val statusText = TextView(this).apply {
+                setPadding(16, 16, 16, 16); textSize = 14f
+                setTextColor(if (lightMode) Color.rgb(17, 19, 22) else Color.rgb(245, 245, 245))
+            }
+            body.addView(statusText)
+            val currentId = VideoExports.videoId(state.optString("clipURL").ifBlank { web.url.orEmpty() })
+            chrome.sheetRow(body, "download", "현재 영상 저장", "YouTube 일반 영상·쇼츠") {
+                if (currentId == null) Toast.makeText(this, "먼저 저장할 YouTube 영상을 열어 주세요", Toast.LENGTH_SHORT).show()
+                else androidx.core.content.ContextCompat.startForegroundService(this,
+                    Intent(this, VideoExportService::class.java).putExtra("videoId", currentId)
+                        .putExtra("title", state.optString("title").ifBlank { web.title.orEmpty() }))
+            }
+            chrome.sheetRow(body, "close", "다운로드 취소", "완료되지 않은 임시 파일도 삭제해요") { VideoExports.cancel() }
+            chrome.sheetRow(body, "play", "저장한 영상 열기", "완료한 MP4 파일") {
+                val path = VideoExports.state.value.path
+                if (path.startsWith("content://")) runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(path), "video/mp4")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                }.onFailure { Toast.makeText(this, "갤러리의 Movies/Voryve에서 확인해 주세요", Toast.LENGTH_LONG).show() }
+            }
+            val job = lifecycleScope.launch { VideoExports.state.collect { value ->
+                val phase = when (value.phase) {
+                    "resolving" -> "영상 준비 중"; "downloading" -> "다운로드 중"; "muxing" -> "영상과 소리를 합치는 중"
+                    "completed" -> "저장 완료 · Movies/Voryve"; "failed" -> value.message
+                    "cancelled" -> "취소됨"; else -> "저장할 영상을 먼저 열어 주세요"
+                }
+                statusText.text = listOf(value.title, phase, if (value.active) (value.progress * 100).toInt().toString() + "%" else "").filter { it.isNotBlank() }.joinToString("\n")
+            } }
+            statusText.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) = Unit
+                override fun onViewDetachedFromWindow(view: View) { job.cancel() }
+            })
         }
     }
     private fun menu() {
-        chrome.showSheet("QuietScroll", "영상에 집중하는 시간") { body, dialog ->
+        chrome.showSheet("Voryve", "영상에 집중하는 시간") { body, dialog ->
             bookmark()?.let { saved ->
                 chrome.sheetRow(body, "play", "이어서 보기", "${if (site == "youtube") "YouTube" else "Reels"} · ${PlayerChrome.clock(saved.second)}부터") { dialog.dismiss(); resumeBookmark() }
             }
             chrome.sheetRow(body, "play", "Music", "지역별 차트 · 음악 검색 · 나의 보관함") { dialog.dismiss(); openMusic() }
+            chrome.sheetRow(body, "download", "동영상 다운로드", "MP4 · 소리 포함 · 최대 720p") { dialog.dismiss(); downloadSheet() }
             chrome.sheetRow(body, "sliders", "자동 스크롤·재생 설정", "자동 스크롤 · 넘김 여유 · 시청 종료") { playback() }
-            chrome.sheetRow(body, "sliders", "화면 설정", if (lightMode) "라이트 · 강조색" else "다크 · 강조색") { appearance() }
+            chrome.sheetRow(body, "sliders", "화면 설정", if (lightMode) "라이트 · 음악과 함께 적용" else "다크 · 음악과 함께 적용") { appearance() }
             chrome.sheetRow(body, "link", "링크로 바로 보기", "유튜브 · 쇼츠 · 릴스") { openLink() }
             chrome.sheetRow(body, "focus", "몰입 모드", "조작창을 숨기고 더 크게 보기") { dialog.dismiss(); chrome.setFocus(true) }
             chrome.sheetRow(body, "shield", if (site == "youtube") "유튜브 광고 차단" else "광고 서버 차단",
@@ -296,9 +347,16 @@ class QuietScrollVideoActivity : Activity() {
                 if (site == "youtube") installAdFilter()
                 dialog.dismiss(); web.reload()
             }
+            chrome.sheetRow(body, "link", "브라우저에서 계정 연결", "Firefox 연결 확장이 필요해요. Chrome은 지원하지 않아요.") {
+                dialog.dismiss()
+                val service = if (site == "instagram") com.music.laya.auth.BrowserLoginEnvelope.Service.instagram else com.music.laya.auth.BrowserLoginEnvelope.Service.youtube
+                com.music.laya.auth.BrowserLogin.begin(this, service, com.music.laya.auth.BrowserLoginEnvelope.Destination.video)?.let {
+                    android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
             chrome.sheetRow(body, "refresh", "새로고침", "페이지를 다시 불러오기") { dialog.dismiss(); web.reload() }
             chrome.sheetRow(body, "mark", "앱 정보", "QuietScroll 0.12.0 · 앱 자체 광고 없음") {
-                chrome.showSheet("QuietScroll", "버전 0.12.0") { info, _ ->
+                chrome.showSheet("Voryve", "버전 0.12.0") { info, _ ->
                     chrome.note(info, "앱 자체 광고와 분석 SDK가 없습니다. 쇼츠·릴스가 끝나면 자동으로 다음 영상으로 이동합니다.")
                     chrome.note(info, "유튜브 광고 배치·요청·배너를 차단합니다. 영상에 합쳐진 광고와 제작자 협찬은 제외됩니다.")
                     if (!earlyAdBlock) chrome.note(info, "광고 차단이 제한됩니다. Android System WebView를 업데이트해 주세요.")

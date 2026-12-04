@@ -1,59 +1,49 @@
 import SwiftUI
 import WebKit
+import LayaKit
 
 private struct Palette {
     let light: Bool
-    let hex: String
-
-    static var previousAccent: String {
-        let prefs = UserDefaults.standard
-        let key = prefs.string(forKey: "theme") == "poster" ? "accent-poster" : "accent-feed"
-        return prefs.string(forKey: key) ?? ""
-    }
 
     static func rgb(_ value: Int) -> Color {
         Color(red: Double((value >> 16) & 255) / 255,
               green: Double((value >> 8) & 255) / 255,
               blue: Double(value & 255) / 255)
     }
-    static func normalized(_ input: String) -> String? {
-        var digits = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        if digits.hasPrefix("#") { digits.removeFirst() }
-        guard digits.range(of: "^[0-9a-fA-F]{6}$", options: .regularExpression) != nil else { return nil }
-        return "#" + digits.uppercased()
-    }
-    private var custom: Int? { Self.normalized(hex).flatMap { Int($0.dropFirst(), radix: 16) } }
-    private var accentValue: Int { custom ?? (light ? 0x303136 : 0xEEEFF1) }
-    var canvas: Color { Self.rgb(light ? 0xFAFAFB : 0x0F0F10) }
-    var panel: Color { Self.rgb(light ? 0xFFFFFF : 0x18181A) }
-    var raised: Color { Self.rgb(light ? 0xEEEFF1 : 0x232326) }
-    var ink: Color { Self.rgb(light ? 0x202126 : 0xF5F6F8) }
-    var muted: Color { Self.rgb(light ? 0x5D606A : 0xA8ADB8) }
-    var separator: Color { (light ? Color.black : Color.white).opacity(0.10) }
-    var accent: Color { Self.rgb(accentValue) }
-    var header: Color { custom == nil ? canvas : accent }
-    var headerInk: Color { custom == nil ? ink : onAccent }
-    var headerSecondary: Color { custom == nil ? muted : onAccent }
-    var onAccent: Color {
-        func linear(_ shift: Int) -> Double {
-            let c = Double((accentValue >> shift) & 255) / 255
-            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0) > 0.179 ? .black : .white
-    }
+    var canvas: Color { Self.rgb(light ? VideoDesign.lightCanvas : VideoDesign.darkCanvas) }
+    var panel: Color { Self.rgb(light ? VideoDesign.lightSurface : VideoDesign.darkSurface) }
+    var raised: Color { Self.rgb(light ? VideoDesign.lightRaised : VideoDesign.darkRaised) }
+    var ink: Color { Self.rgb(light ? VideoDesign.lightInk : VideoDesign.darkInk) }
+    var muted: Color { Self.rgb(light ? VideoDesign.lightMuted : VideoDesign.darkMuted) }
+    var separator: Color { (light ? Color.black : Color.white).opacity(VideoDesign.edgeOpacity) }
+    var accent: Color { ink }
+    var glassSecondary: Color { ink.opacity(0.86) }
+    var header: Color { canvas }
+    var headerInk: Color { ink }
+    var headerSecondary: Color { muted }
+    var onAccent: Color { canvas }
+
+}
+
+private struct VideoFooterHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
 private struct BrowserView: UIViewRepresentable {
     let webView: WKWebView
+    var bottomExtension: CGFloat = 0
     var keyboardChanged: ((Bool) -> Void)? = nil
     var interacted: (() -> Void)? = nil
     func makeUIView(context: Context) -> WebSurface {
         let view = WebSurface(webView: webView)
+        view.bottomExtension = bottomExtension
         view.keyboardChanged = keyboardChanged
         view.interacted = interacted
         return view
     }
     func updateUIView(_ view: WebSurface, context: Context) {
+        view.bottomExtension = bottomExtension
         view.keyboardChanged = keyboardChanged
         view.interacted = interacted
     }
@@ -74,7 +64,7 @@ private struct VideoGlass: ViewModifier {
         } else {
             #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
-                content.glassEffect(.regular.tint(tint.opacity(0.10)), in: shape)
+                content.glassEffect(.regular.tint(tint.opacity(VideoDesign.barOpacity)), in: shape)
             } else {
                 material(content, shape: shape)
             }
@@ -126,12 +116,11 @@ struct QuietScrollVideoScreen: View {
     let onClose: () -> Void
     @State private var selected = VideoSite(rawValue: UserDefaults.standard.string(forKey: "last-site") ?? "youtube") ?? .youtube
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("appearance-light") private var light = false
-    @AppStorage("appearance-accent") private var accentHex = Palette.previousAccent
+    @State private var light = !IosVideoAppearance.shared.isDark(systemDark: UIScreen.main.traitCollection.userInterfaceStyle == .dark)
     private var current: PlayerSession { store.session(selected) }
     var body: some View {
-        PlayerPane(session: current, light: $light, accentHex: $accentHex,
-            openMusic: { store.pauseAll(); onClose() },
+        PlayerPane(session: current, light: $light,
+            openMusic: { BrowserLogin.shared.cancel(); store.pauseAll(); onClose() },
             choose: { open(site: $0.site, url: $0.url) },
             openLink: { value in
                 guard let target = VideoSite.resolveClip(value) else { return false }
@@ -139,8 +128,14 @@ struct QuietScrollVideoScreen: View {
                 return true
             })
             .preferredColorScheme(light ? .light : .dark)
-            .tint(Palette(light: light, hex: accentHex).ink)
-            .onAppear { current.activate() }
+            .tint(Palette(light: light).ink)
+            .onAppear {
+                light = !IosVideoAppearance.shared.isDark(systemDark: UIScreen.main.traitCollection.userInterfaceStyle == .dark)
+                current.activate()
+            }
+            .onReceive(BrowserLogin.shared.$revision.dropFirst()) { _ in
+                if BrowserLogin.shared.importedService?.rawValue == selected.rawValue { current.reload() }
+            }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { current.activate() } else { store.pauseAll() }
             }
@@ -152,17 +147,18 @@ struct QuietScrollVideoScreen: View {
 }
 
 private enum PlayerPanel: String, Identifiable {
-    case menu, playback, speed, timer, link, about, delay, count, appearance
+    case menu, playback, speed, timer, link, about, delay, count, appearance, downloads
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .downloads: return "동영상 다운로드"
         case .appearance: return "화면 설정"
-        case .menu: return "QuietScroll"
+        case .menu: return "Voryve"
         case .playback: return "재생 설정"
         case .speed: return "재생 속도"
         case .timer: return "언제 멈출까요?"
         case .link: return "링크로 바로 보기"
-        case .about: return "QuietScroll 0.13.2"
+        case .about: return "Voryve"
         case .delay: return "넘김 여유"
         case .count: return "영상 개수로 종료"
         }
@@ -174,13 +170,11 @@ private enum PlayerPanel: String, Identifiable {
 private struct PlayerPane: View {
     @ObservedObject var session: PlayerSession
     @Binding var light: Bool
-    @Binding var accentHex: String
-    @State private var draftHex = ""
-    @State private var invalidHex = false
-    private var palette: Palette { Palette(light: light, hex: accentHex) }
+    private var palette: Palette { Palette(light: light) }
     let openMusic: () -> Void
     let choose: (PlayerDestination) -> Void
     let openLink: (String) -> Bool
+    @StateObject private var exports = NativeVideoExports()
     @State private var keyboardVisible = false
     @State private var focused = false
     @State private var panel: PlayerPanel?
@@ -188,6 +182,7 @@ private struct PlayerPane: View {
     @State private var editingSeek = false
     @State private var link = ""
     @State private var invalidLink = false
+    @State private var footerHeight: CGFloat = 0
     @State private var miniVisible = false
     @State private var focusEpoch = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -198,7 +193,15 @@ private struct PlayerPane: View {
             let wide = geometry.size.width > geometry.size.height
             ZStack(alignment: .topTrailing) {
                 VStack(spacing: 0) {
-                    if !focused { header(wide: wide) }
+                    if !focused {
+                        HStack {
+                            Text(session.destination.title).font(.system(size: 22, weight: .bold))
+                            Spacer()
+                            icon("arrow.down.to.line", "동영상 다운로드", id: "player.download") { panel = .downloads }
+                            icon("slider.horizontal.3", "재생 설정", id: "player.settings") { panel = .playback }
+                            icon("ellipsis", "앱 메뉴", id: "app.menu") { panel = .menu }
+                        }.padding(.horizontal, 16).frame(height: VideoDesign.headerHeight)
+                    }
                     if session.isAuthenticationPage {
                         HStack(alignment: .top, spacing: 12) {
                             Text("패스키가 안 되면 Google 화면의 ‘다른 방법’으로 로그인하세요.")
@@ -206,12 +209,22 @@ private struct PlayerPane: View {
                             Button("취소") { session.cancelAuthentication() }.font(.system(size: 13, weight: .semibold))
                         }.padding(.horizontal, 20).padding(.vertical, 8)
                     }
-                    BrowserView(webView: session.webView, keyboardChanged: { keyboardVisible = $0 }, interacted: { revealMini() }).id(session.site)
+                    BrowserView(webView: session.webView, bottomExtension: !focused && !keyboardVisible ? footerHeight : 0, keyboardChanged: { keyboardVisible = $0 }, interacted: { revealMini() }).id(session.site)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .overlay(alignment: .top) {
                             if session.loading { ProgressView().progressViewStyle(.linear).tint(palette.accent).frame(height: 2).accessibilityLabel("페이지 불러오는 중") }
                         }
-                    if !focused && !keyboardVisible { dock(wide: wide) }
+                        .overlay(alignment: .bottom) {
+                            if !focused && !keyboardVisible {
+                                VStack(spacing: 0) {
+                                    dock(wide: wide)
+                                    header(wide: wide)
+                                }.background(GeometryReader { proxy in
+                                    Color.clear.preference(key: VideoFooterHeight.self, value: proxy.size.height)
+                                })
+                            }
+                        }
+                        .onPreferenceChange(VideoFooterHeight.self) { footerHeight = $0 }
                 }
                 if focused {
                     icon("arrow.down.right.and.arrow.up.left", "몰입 모드 끝내기", id: "focus.restore") { setFocus(false) }
@@ -282,39 +295,50 @@ private struct PlayerPane: View {
     }
 
     private func header(wide: Bool) -> some View {
-        HStack(spacing: 2) {
-            icon("play.square", "QuietScroll 메뉴", id: "brand.menu") { panel = .menu }.foregroundStyle(palette.ink)
-            ForEach(PlayerDestination.allCases) { destination in
-                Button { session.cancelSeek(); editingSeek = false; choose(destination) } label: {
-                    Text(destination.title).font(.system(size: 13, weight: session.destination == destination ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .foregroundStyle(session.destination == destination ? palette.ink : palette.muted)
-                        .overlay(alignment: .bottom) {
-                            if session.destination == destination { Capsule().fill(palette.ink).frame(width: 20, height: 2).padding(.bottom, 2) }
-                        }
-                }.buttonStyle(.plain).accessibilityIdentifier("tab.\(destination.rawValue)")
-                    .accessibilityAddTraits(session.destination == destination ? .isSelected : [])
-            }
-            icon("music.note", "음악으로", id: "tab.music") { openMusic() }
-            icon("ellipsis", "앱 메뉴", id: "app.menu") { panel = .menu }
-        }.padding(.horizontal, 8).frame(height: 56).frame(maxWidth: wide ? 560 : .infinity)
-            .frame(maxWidth: .infinity).foregroundStyle(palette.ink)
-            .modifier(VideoGlass(tint: palette.accent)).padding(.horizontal, 10).padding(.vertical, 6)
+        HStack(spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(PlayerDestination.allCases) { destination in
+                    let selected = session.destination == destination
+                    Button { session.cancelSeek(); editingSeek = false; choose(destination) } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: destination == .youtube ? "play.rectangle" : destination == .shorts ? "play.square.stack" : "film")
+                                .font(.system(size: VideoDesign.navIconSize, weight: selected ? .semibold : .regular))
+                            Text(destination.title).font(.system(size: 12, weight: selected ? .semibold : .medium))
+                        }.frame(maxWidth: .infinity, minHeight: 56)
+                            .foregroundStyle(selected ? palette.ink : palette.glassSecondary)
+                            .background {
+                                if selected { Capsule().fill(Color.white.opacity(light ? 0.5 : VideoDesign.selectedOpacity)) }
+                            }
+                    }.buttonStyle(.plain).accessibilityIdentifier("tab.\(destination.rawValue)")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }.padding(4).modifier(VideoGlass(tint: palette.ink, radius: 32))
+            icon("music.note", "음악으로 돌아가기", id: "tab.music") { openMusic() }
+                .frame(width: VideoDesign.navHeight, height: VideoDesign.navHeight)
+                .modifier(VideoGlass(tint: palette.ink, radius: 32))
+        }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
+            .frame(maxWidth: wide ? 600 : .infinity).frame(maxWidth: .infinity)
     }
 
     private func dock(wide: Bool) -> some View {
         VStack(spacing: 0) {
-            if !wide {
-                Text(statusLine).font(.system(size: 12)).foregroundStyle(palette.muted).lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading).accessibilityIdentifier("player.status")
-            }
             if session.isPlaybackPage {
-                if !wide { timeline }
+                if !wide {
+                    timeline.overlay(alignment: .topLeading) {
+                        Text(statusLine).font(.system(size: 12)).foregroundStyle(palette.glassSecondary).lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: VideoDesign.statusLineHeight, alignment: .leading)
+                            .accessibilityIdentifier("player.status").allowsHitTesting(false)
+                    }
+                }
                 transport(wide: wide)
+            } else {
+                Text(statusLine).font(.system(size: 12)).foregroundStyle(palette.glassSecondary)
+                    .frame(maxWidth: .infinity, minHeight: VideoDesign.statusLineHeight, alignment: .leading)
+                    .accessibilityIdentifier("player.status")
             }
-        }.padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
+        }.padding(.horizontal, 12).padding(.vertical, 4)
             .frame(maxWidth: wide ? 760 : .infinity).frame(maxWidth: .infinity)
-            .modifier(VideoGlass(tint: palette.accent)).padding(.horizontal, 10).padding(.bottom, 6)
+            .modifier(VideoGlass(tint: palette.accent, radius: 28)).padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
     }
 
     private var timeline: some View {
@@ -331,12 +355,12 @@ private struct PlayerPane: View {
                 .accessibilityLabel("영상 재생 위치").accessibilityIdentifier("player.seek")
                 .accessibilityValue("\(clock(session.status.currentTime)), 전체 \(clock(session.status.duration))")
             Text(session.status.duration > 0 ? clock(session.status.duration) : "--:--").frame(width: 38, alignment: .trailing)
-        }.font(.system(size: 11)).monospacedDigit().foregroundStyle(palette.muted).frame(height: 48)
+        }.font(.system(size: 11)).monospacedDigit().foregroundStyle(palette.glassSecondary).frame(height: 32).padding(.top, 12)
     }
 
     private func transport(compact: Bool = false, wide: Bool = false) -> some View {
         let showNext = session.destination != .youtube
-        let sideWidth: CGFloat? = wide ? nil : (showNext && !compact ? 96 : 48)
+        let sideWidth: CGFloat? = wide ? nil : 44
         return HStack(spacing: 4) {
             HStack(spacing: 0) {
                 if wide { timeline }
@@ -356,9 +380,9 @@ private struct PlayerPane: View {
                         }.accessibilityHidden(true)
                     }
                     primaryWords
-                }.padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 48)
+                }.padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 44)
                     .foregroundStyle(session.status.auto ? palette.onAccent : palette.ink)
-                    .background(session.status.auto ? palette.accent : palette.raised, in: RoundedRectangle(cornerRadius: 14))
+                    .background(session.status.auto ? palette.accent : palette.ink.opacity(0.09), in: RoundedRectangle(cornerRadius: 24))
             }.buttonStyle(.plain).disabled(!session.status.canAuto && !session.status.auto)
                 .opacity(session.status.canAuto || session.status.auto ? 1 : 0.4).accessibilityIdentifier("player.primary")
                 .accessibilityLabel("자동 스크롤").accessibilityValue(primarySubtitle)
@@ -366,15 +390,14 @@ private struct PlayerPane: View {
 
             HStack(spacing: 0) {
                 if showNext { icon("forward.end", "다음 영상", id: "player.next") { revealMini(); session.next() }.disabled(!session.status.canAuto || session.status.blocked) }
-                if !compact { icon("slider.horizontal.3", "재생 설정", id: "player.settings") { panel = .playback } }
             }.frame(width: sideWidth, alignment: .trailing).frame(maxWidth: wide ? .infinity : nil, alignment: .trailing)
-        }.frame(height: 48)
+        }.frame(height: 44)
     }
 
     private var primaryWords: some View {
         VStack(spacing: 2) {
             Text("자동 스크롤").font(.system(size: 13, weight: .semibold))
-            Text(primarySubtitle).font(.system(size: 11)).foregroundStyle(session.status.auto ? palette.onAccent : palette.muted)
+            Text(primarySubtitle).font(.system(size: 11)).foregroundStyle(session.status.auto ? palette.onAccent : palette.glassSecondary)
         }.lineLimit(1).minimumScaleFactor(0.8)
     }
 
@@ -409,20 +432,47 @@ private struct PlayerPane: View {
 
     @ViewBuilder private func sheetRows(_ selected: PlayerPanel) -> some View {
         switch selected {
+        case .downloads:
+            VStack(alignment: .leading, spacing: 16) {
+                Text("MP4 · 소리 포함 · 최대 720p").font(.subheadline).foregroundStyle(palette.muted)
+                Text(exports.title).font(.headline).lineLimit(2)
+                Text(exports.label).font(.subheadline)
+                if exports.active { ProgressView(value: exports.progress); Button("다운로드 취소") { VideoExports.shared.cancel() } }
+                else {
+                    Button("현재 YouTube 영상 저장") {
+                        if let id = VideoExports.shared.videoId(url: session.status.clipURL?.absoluteString ?? session.pageURL?.absoluteString ?? "") {
+                            _ = VideoExports.shared.start(videoId: id, title: session.webView.title ?? "YouTube")
+                        }
+                    }.buttonStyle(.borderedProminent).disabled(session.site != .youtube)
+                }
+                Text("앱을 열어 둔 상태에서 저장해 주세요. 완료 후 파일 앱이나 다른 앱으로 내보낼 수 있어요.")
+                    .font(.footnote).foregroundStyle(palette.muted)
+                ForEach(exports.saved, id: \.path) { file in
+                    ShareLink(item: file) {
+                        Label(file.deletingPathExtension().lastPathComponent, systemImage: "square.and.arrow.up")
+                            .lineLimit(2).font(.subheadline)
+                    }.padding(.vertical, 6)
+                }
+            }.padding(.vertical, 16)
         case .menu:
+            row("arrow.down.to.line", "동영상 다운로드", "MP4 · 소리 포함 · 최대 720p", id: "menu.download") { panel = .downloads }
             note("영상에 집중하는 시간")
             if let saved = session.savedPosition {
                 row("play.fill", "이어서 보기", "\(session.site.title) · \(clock(saved.seconds))부터", id: "menu.resume") { panel = nil; session.resumeSavedPosition() }
             }
             row("slider.horizontal.3", "자동 스크롤·재생 설정", "자동 스크롤 · 넘김 여유 · 시청 종료", id: "menu.playback") { panel = .playback }
-            row("paintpalette", "화면 설정", light ? "라이트 · 강조색" : "다크 · 강조색", id: "menu.appearance") {
-                draftHex = accentHex; invalidHex = false; panel = .appearance
+            row("paintpalette", "화면 설정", light ? "라이트 · 음악과 함께 적용" : "다크 · 음악과 함께 적용", id: "menu.appearance") {
+                panel = .appearance
             }
             row("link", "링크로 바로 보기", "유튜브 · 쇼츠 · 릴스", id: "menu.link") { invalidLink = false; panel = .link }
             row("viewfinder", "몰입 모드", "조작창을 숨기고 더 크게 보기", id: "menu.focus") { panel = nil; setFocus(true) }
             row("checkmark.shield", session.site == .youtube ? "유튜브 광고 차단" : "광고 서버 차단", session.adBlock ? "켜짐 · 이 사이트에 적용" : "꺼짐", selected: session.adBlock, id: "menu.adblock") { session.setAdBlock(!session.adBlock); panel = nil }
+            row("person.crop.circle", "브라우저에서 계정 연결", "Safari의 Voryve 연결 확장이 필요해요.", id: "menu.browser-login") {
+                panel = nil
+                BrowserLogin.shared.begin(service: session.site.rawValue, destination: "video")
+            }
             row("arrow.clockwise", "새로고침", "페이지를 다시 불러오기", id: "menu.reload") { panel = nil; session.reload() }
-            row("info.circle", "앱 정보", "QuietScroll 0.13.2 · 앱 자체 광고 없음", id: "menu.about") { panel = .about }
+            row("info.circle", "앱 정보", "Voryve · 앱 자체 광고 없음", id: "menu.about") { panel = .about }
         case .appearance:
             appearanceSettings
         case .playback:
@@ -480,37 +530,16 @@ private struct PlayerPane: View {
 
     private var appearanceSettings: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Picker("밝기", selection: $light) {
-                Text("다크").tag(false)
-                Text("라이트").tag(true)
+            Text("음악과 동영상에 같은 화면 설정을 적용해요.").font(.subheadline).foregroundStyle(palette.muted)
+            Picker("화면", selection: Binding(get: { IosVideoAppearance.shared.theme() }, set: { mode in
+                IosVideoAppearance.shared.setTheme(value: mode)
+                light = !IosVideoAppearance.shared.isDark(systemDark: UIScreen.main.traitCollection.userInterfaceStyle == .dark)
+            })) {
+                Text("시스템").tag("SYSTEM")
+                Text("다크").tag("DARK")
+                Text("라이트").tag("LIGHT")
             }.pickerStyle(.segmented).accessibilityIdentifier("appearance.mode")
-            Text("강조색").font(.subheadline.weight(.medium))
-            HStack(spacing: 4) {
-                ForEach(["#FF8274", "#B1F5CB", "#8EBBFF", "#BB9EFB", "#FFD079"], id: \.self) { hex in
-                    let sample = Palette(light: light, hex: hex)
-                    Button { selectAccent(hex) } label: {
-                        Circle().fill(sample.accent).frame(width: 32, height: 32)
-                            .overlay(Circle().strokeBorder(palette.separator))
-                            .overlay { if accentHex == hex { Image(systemName: "checkmark").foregroundStyle(sample.onAccent) } }
-                            .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel(hex).accessibilityIdentifier("accent.\(hex)")
-                        .accessibilityAddTraits(accentHex == hex ? .isSelected : [])
-                }
-            }
-            HStack {
-                TextField("#RRGGBB", text: $draftHex).font(.body.monospaced()).textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled().submitLabel(.done).onSubmit(applyHex)
-                    .accessibilityLabel("강조색 HEX").accessibilityIdentifier("appearance.hex")
-                Button("적용", action: applyHex).buttonStyle(.plain).frame(minHeight: 44).accessibilityIdentifier("appearance.apply")
-            }.padding(.horizontal, 16).background(palette.raised, in: RoundedRectangle(cornerRadius: 12))
-            if invalidHex { Text("여섯 자리 HEX 색상을 입력하세요.").font(.footnote).foregroundStyle(palette.muted) }
-            Button("기본색 복원") { selectAccent("") }.frame(minHeight: 44).accessibilityIdentifier("appearance.reset")
         }.padding(.horizontal, 8).padding(.vertical, 12)
-    }
-    private func selectAccent(_ hex: String) { accentHex = hex; draftHex = hex; invalidHex = false }
-    private func applyHex() {
-        guard let hex = Palette.normalized(draftHex) else { invalidHex = true; return }
-        selectAccent(hex)
     }
     private var timerText: String {
         guard let remaining = session.status.remaining else { return "설정 안 함" }
@@ -540,7 +569,7 @@ private struct PlayerPane: View {
                 Text(title).font(.system(size: 15)).foregroundStyle(palette.ink).layoutPriority(1)
                 Spacer(minLength: 4)
                 if selected { Circle().fill(palette.ink).frame(width: 5, height: 5).accessibilityHidden(true) }
-                Text(value).font(.system(size: 13)).foregroundStyle(selected ? palette.ink : palette.muted).multilineTextAlignment(.trailing)
+                Text(value).font(.system(size: 13)).foregroundStyle(selected ? palette.ink : palette.glassSecondary).multilineTextAlignment(.trailing)
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.muted.opacity(0.6))
             }.padding(.horizontal, 16).frame(minHeight: 52).padding(.vertical, 2).contentShape(Rectangle())
                 .overlay(alignment: .bottom) { if !last { Rectangle().fill(palette.separator).frame(height: 0.5).padding(.leading, 16) } }
@@ -554,17 +583,63 @@ private struct PlayerPane: View {
                     Text(title).font(.system(size: 15, weight: .medium))
                     if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(palette.muted) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: selected ? "checkmark" : "chevron.right").font(.system(size: 16)).foregroundStyle(selected ? palette.ink : palette.muted)
+                Image(systemName: selected ? "checkmark" : "chevron.right").font(.system(size: 16)).foregroundStyle(selected ? palette.ink : palette.glassSecondary)
             }.padding(.horizontal, 12).padding(.vertical, 12).frame(minHeight: 60)
                 .background(selected ? palette.raised : .clear, in: RoundedRectangle(cornerRadius: 10)).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.4).accessibilityIdentifier(id).accessibilityElement(children: .combine)
     }
     private func icon(_ symbol: String, _ label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 19, weight: .medium)).frame(width: 48, height: 48).contentShape(Rectangle()) }
+        Button(action: action) { Image(systemName: symbol).font(.system(size: VideoDesign.navIconSize, weight: .medium)).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(.plain).accessibilityLabel(label).accessibilityIdentifier(id)
     }
     private func clock(_ seconds: Double) -> String {
         let total = seconds.isFinite ? Int(max(0, min(seconds, 359999))) : 0
         return total >= 3600 ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60) : String(format: "%d:%02d", total / 60, total % 60)
     }
+}
+
+// The shared exporter owns network work; this model only observes sanitized state and lists our video directory.
+@MainActor
+private final class NativeVideoExports: ObservableObject {
+    @Published var phase = "idle"
+    @Published var title = ""
+    @Published var progress = 0.0
+    @Published var message = ""
+    @Published var saved: [URL] = []
+    private var observer: VideoExportWatch?
+    var active: Bool { ["resolving", "downloading", "muxing"].contains(phase) }
+    var label: String {
+        switch phase {
+        case "resolving": return "영상 준비 중"
+        case "downloading": return "다운로드 중 · " + String(Int(progress * 100)) + "%"
+        case "muxing": return "영상과 소리를 합치는 중"
+        case "completed": return "저장 완료"
+        case "failed": return message
+        case "cancelled": return "취소됨"
+        default: return "저장할 YouTube 영상을 먼저 열어 주세요."
+        }
+    }
+    init() {
+        reloadFiles()
+        observer = VideoExports.shared.watch { [weak self] json in
+            guard let data = json.data(using: .utf8),
+                  let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.phase = value["phase"] as? String ?? "idle"
+                self.title = value["title"] as? String ?? ""
+                self.progress = value["progress"] as? Double ?? 0
+                self.message = value["message"] as? String ?? ""
+                if self.phase == "completed" { self.reloadFiles() }
+            }
+        }
+    }
+    private func reloadFiles() {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        saved = ((try? FileManager.default.contentsOfDirectory(at: documents.appendingPathComponent("Voryve Videos"),
+            includingPropertiesForKeys: [.creationDateKey])) ?? [])
+            .filter { $0.pathExtension.lowercased() == "mp4" }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+    deinit { observer?.close() }
 }

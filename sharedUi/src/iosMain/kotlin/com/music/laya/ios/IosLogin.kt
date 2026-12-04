@@ -17,6 +17,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,7 +108,11 @@ internal fun IosLoginScreen(onClose: () -> Unit) {
     var pageReady by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    val delegate = remember { PageDelegate { url -> pageReady = url?.startsWith("https://$MUSIC_HOST") == true } }
+    val browserRevision by IosBrowserConnection.revision.collectAsState()
+    val browserError by IosBrowserConnection.error.collectAsState()
+    var importedSession by remember { mutableStateOf(IosBrowserConnection.consumeYouTubeImport()) }
+    var useEmbedded by remember { mutableStateOf(importedSession) }
+    val delegate = remember { PageDelegate { url -> pageReady = url?.let { NSURL.URLWithString(it)?.let { u -> u.scheme == "https" && u.host == MUSIC_HOST } } == true } }
     val webView = remember {
         WKWebView(
             frame = CGRectMake(0.0, 0.0, 0.0, 0.0),
@@ -113,13 +120,21 @@ internal fun IosLoginScreen(onClose: () -> Unit) {
         ).also { it.customUserAgent = SAFARI_AGENT; it.navigationDelegate = delegate }
     }
     // Forget the previous Google login first, or the page waves straight through as the last account.
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    DisposableEffect(Unit) { onDispose { IosNative.host?.cancelBrowserLogin() } }
+    LaunchedEffect(browserRevision) {
+        if(IosBrowserConnection.consumeYouTubeImport()) {
+            importedSession=true;useEmbedded=true;pageReady=false
+            webView.loadRequest(NSURLRequest.requestWithURL(NSURL.URLWithString("https://$MUSIC_HOST/")!!))
+        }
+    }
+    LaunchedEffect(useEmbedded) {
+        if(!useEmbedded)return@LaunchedEffect
         if (IosNative.host?.configureBrowser(webView.configuration.websiteDataStore) == false) {
             failed = true
             return@LaunchedEffect
         }
-        IosAuth.clearGoogleCookies()
-        webView.loadRequest(NSURLRequest.requestWithURL(NSURL.URLWithString(LOGIN_URL)!!))
+        if(!importedSession)IosAuth.clearGoogleCookies()
+        webView.loadRequest(NSURLRequest.requestWithURL(NSURL.URLWithString(if(importedSession) "https://$MUSIC_HOST/" else LOGIN_URL)!!))
     }
 
     fun confirm() {
@@ -154,7 +169,16 @@ internal fun IosLoginScreen(onClose: () -> Unit) {
                     }
                 }
             }
-            UIKitView(factory = { webView }, modifier = Modifier.fillMaxSize())
+            if(useEmbedded) UIKitView(factory = { webView }, modifier = Modifier.fillMaxSize())
+            else Column(Modifier.fillMaxSize().padding(24.dp),verticalArrangement=androidx.compose.foundation.layout.Arrangement.Center) {
+                Text(iosText("브라우저에서 로그인", "Sign in with your browser"),style=MaterialTheme.typography.headlineSmall)
+                Text(iosText("Safari를 기본 브라우저로 설정하고 Voryve 연결 확장을 켜 주세요. 로그인 후 확장 메뉴의 ‘이 계정 연결’을 누르면 앱으로 돌아올 수 있어요.", "Use Safari as your default browser and enable the Voryve connection extension. After signing in, choose Connect in the extension and return to the app."),modifier=Modifier.padding(vertical=16.dp))
+                androidx.compose.material3.Button(onClick={
+                    if(IosNative.host?.beginBrowserLogin("youtube","music") != true) IosBrowserConnection.failed("현재 연결에서는 앱 안에서 로그인해 주세요. 앱 전용 프록시는 외부 브라우저에 적용되지 않아요.")
+                }) { Text(iosText("기본 브라우저로 연결", "Connect in default browser")) }
+                TextButton(onClick={useEmbedded=true}) { Text(iosText("앱 안에서 로그인", "Sign in inside the app")) }
+                browserError?.let{Text(it,modifier=Modifier.padding(top=12.dp))}
+            }
         }
     }
 }

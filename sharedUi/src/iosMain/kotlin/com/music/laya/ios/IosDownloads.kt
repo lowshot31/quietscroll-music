@@ -8,6 +8,7 @@ import com.music.laya.data.YtMusicRepository
 import com.music.laya.data.innertube.PlayerClient
 import com.music.laya.data.innertube.StreamResolver
 import com.music.laya.data.model.DetailPage
+import com.music.laya.data.model.durationMillis
 import com.music.laya.data.model.Song
 import com.music.laya.data.model.UiState
 import com.music.laya.data.settings.AppSettings
@@ -175,6 +176,17 @@ internal object IosDownloads {
         localUri = "file://${fileOf(e)}", localPath = fileOf(e).toString(), downloadFormat = e.badge,
     )
 
+    fun lyrics(videoId: String): List<com.music.laya.data.lyrics.LyricLine>? {
+        val entry = saved.value[videoId] ?: return null
+        val audio = fileOf(entry)
+        val path = audio.parent!! / (audio.name.substringBeforeLast('.') + ".lrc")
+        return runCatching {
+            val size = fs.metadataOrNull(path)?.size ?: return@runCatching null
+            if (size > 512_000) return@runCatching null
+            com.music.laya.data.lyrics.OfflineLyrics.parse(fs.read(path) { readUtf8() }).takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+
     /** The Downloads page, newest first. */
     fun page(): DetailPage {
         val songs = saved.value.values.filter(::onDisk).sortedByDescending { it.added }.map(::localSong)
@@ -256,6 +268,7 @@ internal object IosDownloads {
         val name = savedId.map { if (it.isLetterOrDigit() || it == '-' || it == '_') it else '_' }.joinToString("") + "-" + savedId.hashCode().toUInt().toString(16)
         val target = dir / "$name.${route.ext}"
         val tmp = dir / "$name.part"
+        var lyricDocument: String? = null
         try {
             var shown = -1
             fs.sink(tmp).buffer().use { sink ->
@@ -269,9 +282,34 @@ internal object IosDownloads {
                 it.readByteArray(minOf(AudioFileValidation.PROBE_BYTES.toLong(), length))
             }
             AudioFileValidation.requireComplete(head, length, codec = route.ext)
+            if (AppSettings.downloadLyricsEnabled.value && AppSettings.syncedLyrics.value) {
+                try {
+                    val found = withTimeoutOrNull(8_000) {
+                        com.music.laya.data.lyrics.LyricsRepository.lyrics(
+                            track.videoId, track.title, track.artist, track.durationMillis(), track.albumName,
+                            AppSettings.lyricsSources.value, AppSettings.lyricsSourceOrder.value,
+                            AppSettings.prioritizeSyllableSync.value)
+                    }
+                    if (found != null) {
+                        val language = AppSettings.downloadLyricsLanguage.value.ifBlank {
+                            com.music.laya.data.settings.IosCustomization.language.value
+                        }
+                        lyricDocument = com.music.laya.data.lyrics.OfflineLyrics.document(
+                            com.music.laya.data.lyrics.OfflineLyrics.preferred(track.videoId, found.lines, language))
+                    }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { /* Music can still be saved without lyrics. */ }
+            }
             fs.atomicMove(tmp, target)
         } finally {
             fs.delete(tmp, mustExist = false)
+        }
+        lyricDocument?.let { document ->
+            runCatching {
+                val lyricTemp = dir / (name + ".lrc.part")
+                fs.write(lyricTemp) { writeUtf8(document) }
+                fs.atomicMove(lyricTemp, dir / (name + ".lrc"))
+            }
         }
         val artwork = track.thumbnailUrl?.takeIf { it.startsWith("http") }?.let { saveArtwork(it, dir / "$name.jpg") }
         writeIndex(

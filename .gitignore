@@ -73,3 +73,5 @@ desktopApp/packaging/resources/common/video-helper/
 
 __pycache__/
 *.pyc
+
+/dist/

@@ -142,6 +142,12 @@ fun HomeScreen(
     leadHero: Boolean = true,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
+    chartLanguage: String = "en",
+    chartCountry: String = "kr",
+    onChartCountryChange: (String) -> Unit = {},
+    onChartTrack: ((com.music.laya.data.ChartTrack) -> Unit)? = null,
+    startContent: (@Composable () -> Unit)? = null,
+    emptyContent: (@Composable () -> Unit)? = null,
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
 
@@ -168,7 +174,9 @@ fun HomeScreen(
             if (title != null) {
                 item { HomeTitle(title) }
             }
-            if (AppUi.host.hasVideos) {
+            if (startContent != null) {
+                item(key = "desktop-start") { startContent() }
+            } else if (AppUi.host.hasVideos) {
                 item(key = "quietscroll-mode") {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
@@ -182,9 +190,15 @@ fun HomeScreen(
                     }
                 }
             }
-            if (!signedIn && onSignIn != null) {
+            if (!signedIn && onSignIn != null && startContent == null) {
                 item {
                     SignInBanner(onSignIn = onSignIn, modifier = Modifier.padding(bottom = 8.dp))
+                }
+            }
+            if (onChartTrack != null) {
+                item(key = "regional-charts") {
+                    com.music.laya.ui.components.RegionalChartSection(chartLanguage, chartCountry,
+                        onChartCountryChange, onChartTrack)
                 }
             }
             when (state) {
@@ -200,7 +214,8 @@ fun HomeScreen(
                     }
                 }
                 is UiState.Error -> item {
-                    MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
+                    if (emptyContent != null) emptyContent()
+                    else MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }
                 is UiState.Success -> {
                     if (recentlyPlayedLoading) {
@@ -228,6 +243,11 @@ fun HomeScreen(
                         },
                     )
                     if (loadingMore) feedMoreSkeleton()
+                    else if (state.data.isEmpty() && !recentlyPlayedLoading) {
+                        item { if (emptyContent != null) emptyContent()
+                            else MessageState(stringResource(Res.string.home_no_recommendations),
+                            actionLabel = stringResource(Res.string.retry), onAction = onRetry) }
+                    }
                 }
             }
         }

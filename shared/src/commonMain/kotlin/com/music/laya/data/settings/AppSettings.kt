@@ -465,6 +465,11 @@ object AppSettings {
      * happened to be reading the day the setting was written.
      */
     val translationLanguage = MutableStateFlow("")
+    val downloadLyricsEnabled = MutableStateFlow(true)
+    /** Blank follows the app. "original" opts out of translation. */
+    val downloadLyricsLanguage = MutableStateFlow("")
+    val regionalChartCountry = MutableStateFlow("kr")
+
 
     /**
      * Plays a looping video behind the cover art on the player when one is
@@ -939,6 +944,10 @@ object AppSettings {
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
+        downloadLyricsEnabled.value = prefs.getBoolean("download_lyrics_enabled", true)
+        downloadLyricsLanguage.value = prefs.getString("download_lyrics_language", "").orEmpty()
+        regionalChartCountry.value = prefs.getString("regional_chart_country", "kr").orEmpty()
+
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
             reduceDynamicBlur.value = false
@@ -1414,6 +1423,20 @@ object AppSettings {
     }
 
     /** Blank restores "follow the app language"; see [translationLanguage]. */
+    fun setDownloadLyricsEnabled(value: Boolean) {
+        downloadLyricsEnabled.value = value
+        prefs.edit().putBoolean("download_lyrics_enabled", value).apply()
+    }
+    fun setDownloadLyricsLanguage(value: String) {
+        downloadLyricsLanguage.value = value
+        prefs.edit().putString("download_lyrics_language", value).apply()
+    }
+    fun setRegionalChartCountry(value: String) {
+        if (value !in com.music.laya.data.RegionalCharts.countries) return
+        regionalChartCountry.value = value
+        prefs.edit().putString("regional_chart_country", value).apply()
+    }
+
     fun setTranslationLanguage(value: String) {
         translationLanguage.value = value
         prefs.edit().putString(KEY_TRANSLATION_LANGUAGE, value).apply()

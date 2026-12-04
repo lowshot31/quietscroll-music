@@ -1,4 +1,4 @@
-name: Build QuietScroll unified app
+name: Build Voryve unified app
 on:
   workflow_dispatch:
     inputs:
@@ -6,13 +6,26 @@ on:
         description: Platform to build
         type: choice
         default: all
-        options: [all, shared, android, windows, ios]
+        options: [all, shared, android, windows, ios, browser-login]
 permissions:
   contents: read
 concurrency:
   group: quietscroll-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ github.sha }}
   cancel-in-progress: false
 jobs:
+  browser-login:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'browser-login' }}
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/test_browser_login.cjs
+      - run: node tools/test_browser_transport.cjs
+      - run: bash tools/test_browser_login_native.sh
+      - run: python3 tools/build_browser_extension.py
   shared:
     if: ${{ inputs.platform == 'all' || inputs.platform == 'shared' }}
     runs-on: ubuntu-24.04
@@ -30,6 +43,7 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - run: python3 tools/check_fork.py
+      - run: python3 tools/sync_player_design.py --check
       - run: gradle :shared:jvmTest --no-daemon --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
@@ -59,8 +73,8 @@ jobs:
         run: |
           mkdir -p dist
           apk=$(find app/build/outputs/apk/prod/release -name '*.apk' | head -1)
-          cp "$apk" dist/QuietScroll-1.0.0-rc.1-android-arm64-unsigned.apk
-          python3 tools/verify_distribution.py android dist/QuietScroll-1.0.0-rc.1-android-arm64-unsigned.apk
+          cp "$apk" dist/Voryve-1.0.0-rc.5-android-arm64-unsigned.apk
+          python3 tools/verify_distribution.py android dist/Voryve-1.0.0-rc.5-android-arm64-unsigned.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -3
       - uses: actions/upload-artifact@v4
         with:
@@ -108,13 +122,13 @@ jobs:
           Copy-Item -Path build/video-helper/win-unpacked/* -Destination desktopApp/packaging/resources/common/video-helper -Recurse
           Copy-Item -LiteralPath LICENSE -Destination desktopApp/packaging/resources/common/LICENSE
       - name: Test and compile native music application
-        run: gradle :desktopUi:jvmTest :desktopApp:test :desktopApp:createDistributable "-Playa.version=1.0.0-rc.1" --no-daemon --console=plain
+        run: gradle :desktopUi:jvmTest :desktopApp:test :desktopApp:createDistributable "-Playa.version=1.0.0-rc.5" --no-daemon --console=plain
       - name: Package and verify portable app
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path desktopApp/build/compose/binaries/main/app/QuietScroll -DestinationPath dist/QuietScroll-1.0.0-rc.1-Windows.zip
-          python tools/verify_distribution.py windows dist/QuietScroll-1.0.0-rc.1-Windows.zip
+          pwsh tools/package_windows.ps1 -Version 1.0.0-rc.5
+          python tools/verify_distribution.py windows dist/Voryve-1.0.0-rc.5-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: quietscroll-windows
@@ -156,6 +170,7 @@ jobs:
           chmod +x gradlew
           xcodebuild -version
           brew install xcodegen
+          python3 tools/build_browser_extension.py
           cd iosApp && xcodegen generate
       - name: Compile unified iOS app without account signing
         run: |

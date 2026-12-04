@@ -15,6 +15,9 @@ import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,11 +86,37 @@ fun YtMusicLoginScreen(
     /** For a host that needs the WebView set up differently — the TV app, for its remote. */
     configureWebView: (WebView) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { BrowserLogin.cancel(context) } }
+    val browserRevision by BrowserLogin.revision.collectAsState()
+    var importedSession by remember(mode) { mutableStateOf(mode == WebSessionMode.SIGN_IN && BrowserLogin.takeYouTubeImport(context)) }
+    var useEmbedded by remember(mode) { mutableStateOf(mode != WebSessionMode.SIGN_IN || importedSession) }
+    var browserError by remember { mutableStateOf<String?>(null) }
     var loginProxyError by remember { mutableStateOf<String?>(null) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     val currentOnCaptured by rememberUpdatedState(onCaptured)
     val currentOnUnavailable by rememberUpdatedState(onCaptureUnavailable)
     val currentOnPageReady by rememberUpdatedState(onPageReady)
+
+    LaunchedEffect(browserRevision) {
+        if(mode == WebSessionMode.SIGN_IN && BrowserLogin.takeYouTubeImport(context)) {
+            importedSession=true;useEmbedded=true;currentOnPageReady(false)
+            webView?.loadUrl("$MUSIC_ORIGIN/")
+        }
+    }
+    if(mode == WebSessionMode.SIGN_IN && !useEmbedded) {
+        androidx.compose.foundation.layout.Column(
+            modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement=androidx.compose.foundation.layout.Arrangement.Center,
+        ) {
+            Text("브라우저에서 로그인",style=androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+            Text("Android에서는 Firefox와 Voryve 연결 확장이 필요해요. Chrome은 이 연결 방식을 지원하지 않아요.",modifier=Modifier.padding(vertical=16.dp))
+            androidx.compose.material3.Button(onClick={browserError=BrowserLogin.begin(context,BrowserLoginEnvelope.Service.youtube,BrowserLoginEnvelope.Destination.music)}) { Text("기본 브라우저로 연결") }
+            androidx.compose.material3.TextButton(onClick={useEmbedded=true}) { Text("앱 안에서 로그인") }
+            browserError?.let { Text(it,modifier=Modifier.padding(top=12.dp)) }
+        }
+        return
+    }
 
     LaunchedEffect(captureRequest) {
         if (captureRequest == 0) return@LaunchedEffect
@@ -98,7 +127,6 @@ fun YtMusicLoginScreen(
 
     // Android WebView has a separate transport; never load Google login through
     // a direct connection if the configured app-local proxy could not be applied.
-    val context = LocalContext.current
     val webProxyReady by produceState<Boolean?>(initialValue = null) {
         value = com.music.laya.proxy.AppProxyWebView.prepare(context)
     }
@@ -113,7 +141,7 @@ fun YtMusicLoginScreen(
     AndroidView(
         modifier = modifier.fillMaxSize(),
         factory = { context ->
-            if (mode == WebSessionMode.SIGN_IN) {
+            if (mode == WebSessionMode.SIGN_IN && !importedSession) {
                 BrowserSession.clearGoogleCookies()
             } else initialCookie?.let(BrowserSession::installGoogleCookies)
             WebView(context).apply {
@@ -178,12 +206,12 @@ fun YtMusicLoginScreen(
                         // listener to choose an identity on this very page.
                         // Capturing automatically here is the race that used to
                         // create a fake "Personal" profile and close too soon.
-                        currentOnPageReady(url?.startsWith(MUSIC_ORIGIN) == true)
+                        currentOnPageReady(url?.let { android.net.Uri.parse(it).let { u -> u.scheme == "https" && u.host == "music.youtube.com" } } == true)
                     }
                 }
 
                 webView = this
-                loadUrl(if (mode == WebSessionMode.SIGN_IN) LOGIN_URL else "$MUSIC_ORIGIN/")
+                loadUrl(if (mode == WebSessionMode.SIGN_IN && !importedSession) LOGIN_URL else "$MUSIC_ORIGIN/")
             }
         },
     )

@@ -141,7 +141,7 @@ internal fun DesktopMiniPlayerWindow() {
     Window(
         onCloseRequest = DesktopMiniWindow::close,
         state = state,
-        title = "Laya",
+        title = "Voryve",
         icon = painterResource(Res.drawable.logo),
         undecorated = true,
         transparent = true,

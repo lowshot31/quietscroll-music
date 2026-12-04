@@ -29,7 +29,7 @@ struct RecognizeControl: ControlWidget {
             }
         }
         .displayName("Recognize Music")
-        .description("Identify the song playing around you with Laya.")
+        .description("Identify the song playing around you with Voryve.")
     }
 }
 

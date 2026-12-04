@@ -138,7 +138,7 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.personal.quietscroll.dev"
-            resValue("string", "app_name", "Laya Dev")
+            resValue("string", "app_name", "Voryve Dev")
         }
         create("prod") {
             dimension = "env"

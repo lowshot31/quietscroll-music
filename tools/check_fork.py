@@ -11,6 +11,9 @@ def check():
     def text(path):
         return (ROOT / path).read_text(encoding="utf-8")
 
+    import subprocess
+    import sys
+    subprocess.run([sys.executable, str(ROOT / "tools/sync_player_design.py"), "--check"], check=True)
     manifest = json.loads(text("video/source-manifest.json"))
     for name, digest in manifest["resources"].items():
         for base in ["video/resources", "app/src/main/assets", "iosApp/QuietVideoResources"]:
@@ -31,7 +34,8 @@ def check():
     assert "AndroidPresence.install(this)" not in text("app/src/main/java/com/music/laya/LayaApplication.kt")
     assert "renewFromBrowser(" not in text("desktopApp/src/main/kotlin/com/music/laya/desktop/DesktopAccounts.kt")
     info = plistlib.loads((ROOT / "iosApp/iosApp/Info.plist").read_bytes())
-    assert info["CFBundleDisplayName"] == "QuietScroll" and "audio" in info["UIBackgroundModes"]
+    brand = json.loads(text("assets/brand/brand.json"))
+    assert info["CFBundleDisplayName"] == brand["displayName"] and "audio" in info["UIBackgroundModes"]
     assert 'applicationId = "com.personal.quietscroll"' in text("app/build.gradle.kts")
     assert "GNU GENERAL PUBLIC LICENSE" in text("LICENSE")
     assert (ROOT / "UPSTREAM.md").exists()
